@@ -540,6 +540,16 @@
         const rendered = await offlineCtx.startRendering();
         const samples = rendered.getChannelData(0);
 
+        // 無音・短時間チェック（RMS音量とピーク音量を計測）
+        let sumSq = 0;
+        let peak = 0;
+        for (let i = 0; i < samples.length; i++) {
+          const val = Math.abs(samples[i]);
+          sumSq += val * val;
+          if (val > peak) peak = val;
+        }
+        const rms = Math.sqrt(sumSq / Math.max(1, samples.length));
+
         // WAVヘッダー + PCM16 生成
         const buffer = new ArrayBuffer(44 + samples.length * 2);
         const view = new DataView(buffer);
@@ -567,9 +577,33 @@
           offset += 2;
         }
         const wavBlob = new Blob([view], { type: 'audio/wav' });
-        return { base64: await blobToBase64(wavBlob), mimeType: 'audio/wav' };
+        return {
+          base64: await blobToBase64(wavBlob),
+          mimeType: 'audio/wav',
+          duration: decoded.duration,
+          rms,
+          peak,
+        };
       } finally {
         await tempCtx.close().catch(() => {});
+      }
+    }
+
+    // 録音直後の音声が無音でないか判定する関数
+    async function checkHasVoice(blob) {
+      try {
+        const result = await convertBlobToWavBase64(blob);
+        // 録音時間が0.8秒未満、または平均音量・最大音量が極端に小さい場合は無音扱い
+        if (result.duration < 0.8) {
+          return { ok: false, reason: '録音が短すぎるようです（1秒以上お話しください）。' };
+        }
+        if (result.rms < 0.012 && result.peak < 0.08) {
+          return { ok: false, reason: '声がうまく聞き取れませんでした。マイクに近づいて、もう少し大きな声でお話しください。' };
+        }
+        return { ok: true };
+      } catch (err) {
+        console.warn('無音チェックをスキップしました:', err);
+        return { ok: true };
       }
     }
 
@@ -716,16 +750,7 @@
           }
         }
 
-        const recorder = new MediaRecorder(stream, options);
-        state.mediaRecorder = recorder;
-
-        recorder.ondataavailable = (e) => {
-          if (e.data && e.data.size > 0) {
-            state.audioChunks.push(e.data);
-          }
-        };
-
-        recorder.onstop = () => {
+        recorder.onstop = async () => {
           const mimeType = recorder.mimeType || 'audio/webm';
           const blob = new Blob(state.audioChunks, { type: mimeType });
 
@@ -736,6 +761,15 @@
           stopWaveform();
           clearInterval(state.timerInterval);
           state.isRecording = false;
+
+          // 無音・短時間チェック（しゃべっていない場合はここで弾く）
+          const voiceCheck = await checkHasVoice(blob);
+          if (!voiceCheck.ok) {
+            updateStepUI();
+            const label = state.step === 'A' ? 'Aさん' : 'Bさん';
+            showError(`${label}の${voiceCheck.reason}`);
+            return;
+          }
 
           if (state.step === 'A') {
             if (state.audioUrlA) URL.revokeObjectURL(state.audioUrlA);
