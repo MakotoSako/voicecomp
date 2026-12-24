@@ -15,8 +15,8 @@ export default async function handler(req, res) {
     });
   }
 
-  // 安定版モデル gemini-2.5-flash を使用
-  const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+  // 最新モデル gemini-3.5-flash-lite を使用
+  const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
 
   try {
     const response = await fetch(GEMINI_API_URL, {
