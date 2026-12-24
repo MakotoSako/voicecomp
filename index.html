@@ -3,7 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VoiceComp — 声の相性占い</title>
+  <title>声の相性診断</title>
+  <!-- PWA（ホーム画面インストール）設定 -->
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="声の相性診断">
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Zen Maru Gothic & Shippori Mincho & Inter -->
@@ -122,10 +129,10 @@
         <span>✦</span>
       </div>
       <h1 class="font-serif text-3xl sm:text-4xl font-bold tracking-wider bg-gradient-to-r from-mystic-goldLight via-white to-mystic-lavender bg-clip-text text-transparent">
-        VoiceComp
+        声の相性診断
       </h1>
       <p class="text-sm sm:text-base text-purple-200/80 mt-1">
-        声の相性占い — ふたりの響きが織りなす共鳴を聴く
+        ふたりの響きが織りなす共鳴を聴く
       </p>
     </header>
 
@@ -145,6 +152,22 @@
 
       <!-- ① ステップ1＆2：録音・呪文表示カード -->
       <section id="recording-section" class="glass-card rounded-3xl p-5 sm:p-8 fade-in">
+        <!-- 診断モード切替（標準（本音） / 辛口（容赦なし） / 甘口（癒やし）） -->
+        <div class="flex flex-col items-center mb-6">
+          <span class="text-[11px] tracking-widest text-purple-200/70 mb-2">診断モード</span>
+          <div id="mode-selector" class="inline-flex p-1 rounded-full bg-mystic-950/70 border border-white/15 gap-1">
+            <button type="button" data-mode="standard" class="mode-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-all bg-mystic-gold text-mystic-950 shadow">
+              標準（本音）
+            </button>
+            <button type="button" data-mode="spicy" class="mode-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all text-purple-200/80 hover:text-white">
+              辛口（容赦なし）
+            </button>
+            <button type="button" data-mode="sweet" class="mode-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all text-purple-200/80 hover:text-white">
+              甘口（癒やし）
+            </button>
+          </div>
+        </div>
+
         <!-- 進行ステップインジケーター -->
         <div class="flex items-center justify-center gap-3 sm:gap-6 mb-6">
           <div id="step-indicator-a" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-mystic-gold/20 border border-mystic-gold/60 text-mystic-goldLight text-xs sm:text-sm font-bold transition-all">
@@ -244,9 +267,22 @@
 
       <!-- ③ 結果表示画面 -->
       <section id="result-section" class="hidden space-y-5 fade-in">
+        <!-- 同一人物疑惑ツッコミ（該当する場合のみ表示） -->
+        <div id="same-person-alert" class="hidden rounded-3xl p-4 sm:p-5 bg-amber-500/15 border border-amber-400/50 text-amber-100 flex items-start gap-3 fade-in">
+          <span class="text-2xl leading-none mt-0.5">🕵️</span>
+          <div class="flex-1">
+            <div class="text-xs font-bold tracking-wider text-amber-300 mb-1">⚠️ 同一人物疑惑を検出！</div>
+            <p id="same-person-comment" class="text-sm leading-relaxed text-amber-50/95"></p>
+          </div>
+        </div>
+
         <!-- 総合スコアカード -->
-        <div class="glass-card rounded-3xl p-6 sm:p-8 text-center relative overflow-hidden">
-          <div class="text-xs font-bold tracking-widest text-mystic-gold mb-4">✦ 声の相性 鑑定結果 ✦</div>
+        <div id="score-card" class="glass-card rounded-3xl p-6 sm:p-8 text-center relative overflow-hidden">
+          <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
+            <span class="text-xs font-bold tracking-widest text-mystic-gold">✦ 声の相性 鑑定結果 ✦</span>
+            <span id="score-mode-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-purple-100">標準（本音）</span>
+            <span id="score-verdict-badge" class="hidden text-xs font-bold px-3 py-0.5 rounded-full"></span>
+          </div>
 
           <!-- 円形スコアゲージ -->
           <div class="relative w-44 h-44 mx-auto mb-5 flex items-center justify-center">
@@ -255,10 +291,23 @@
               <circle id="score-circle" cx="60" cy="60" r="52" fill="none" stroke="url(#goldGradient)" stroke-width="10" stroke-linecap="round"
                 stroke-dasharray="326.7256" stroke-dashoffset="326.7256" class="transition-all duration-1000 ease-out" />
               <defs>
+                <!-- 高得点：ゴールド〜ローズ -->
                 <linearGradient id="goldGradient" x1="0%" y1="0%" x2="100%" y2="0%">
                   <stop offset="0%" stop-color="#f6e1ad" />
                   <stop offset="50%" stop-color="#e8c47a" />
                   <stop offset="100%" stop-color="#f9a8d4" />
+                </linearGradient>
+                <!-- 中得点：ティール〜アンバー -->
+                <linearGradient id="midGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#5eead4" />
+                  <stop offset="50%" stop-color="#38bdf8" />
+                  <stop offset="100%" stop-color="#fbbf24" />
+                </linearGradient>
+                <!-- 低得点（相性残念！）：スレートブルー〜クリムゾン -->
+                <linearGradient id="lowGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#64748b" />
+                  <stop offset="50%" stop-color="#ef4444" />
+                  <stop offset="100%" stop-color="#be123c" />
                 </linearGradient>
               </defs>
             </svg>
@@ -350,7 +399,7 @@
 
     <!-- フッター -->
     <footer class="w-full max-w-2xl text-center text-xs text-purple-300/50 mt-8">
-      VoiceComp — Powered by Gemini Multimodal Audio AI
+      声の相性診断 — Powered by Gemini Multimodal Audio AI
     </footer>
   </div>
 
@@ -381,6 +430,7 @@
     let state = {
       currentSpell: null,
       step: 'A', // 'A' | 'B' | 'LOADING' | 'RESULT'
+      mode: 'standard', // 'standard' | 'spicy' | 'sweet'
       isRecording: false,
       audioBlobA: null,
       audioBlobB: null,
@@ -409,6 +459,7 @@
       recordingSection: document.getElementById('recording-section'),
       loadingSection: document.getElementById('loading-section'),
       resultSection: document.getElementById('result-section'),
+      modeBtns: document.querySelectorAll('.mode-btn'),
       stepIndicatorA: document.getElementById('step-indicator-a'),
       stepIndicatorB: document.getElementById('step-indicator-b'),
       spellText: document.getElementById('spell-text'),
@@ -428,6 +479,11 @@
       audioPlayerAMini: document.getElementById('audio-player-a-mini'),
       redoABtn: document.getElementById('redo-a-btn'),
       // 結果画面
+      samePersonAlert: document.getElementById('same-person-alert'),
+      samePersonComment: document.getElementById('same-person-comment'),
+      scoreCard: document.getElementById('score-card'),
+      scoreModeBadge: document.getElementById('score-mode-badge'),
+      scoreVerdictBadge: document.getElementById('score-verdict-badge'),
       scoreCircle: document.getElementById('score-circle'),
       scoreNumber: document.getElementById('score-number'),
       resultCatchphrase: document.getElementById('result-catchphrase'),
@@ -756,8 +812,35 @@
           blobToBase64(state.audioBlobB),
         ]);
 
+        const modeConfig = {
+          standard: {
+            label: '標準（本音）',
+            instruction: '【標準（本音）モード】お世辞は一切禁止。良い点も悪い点もバランスよく、率直かつリアルに診断してください。噛み合わなければ遠慮なく低得点（20〜40点台）を出してください。'
+          },
+          spicy: {
+            label: '辛口（容赦なし）',
+            instruction: '【辛口（容赦なし）モード】毒舌だけど愛のある鋭い占い師として、容赦なくバッサリ診断してください。気まずい間、テンションのズレ、張り合いすぎ、似すぎて退屈な点などをユーモアを交えて厳しくツッコみ、相性が悪ければ15〜39点の「相性残念！」を堂々と出してください。'
+          },
+          sweet: {
+            label: '甘口（癒やし）',
+            instruction: '【甘口（癒やし）モード】2人の良いところや可能性を優しくすくい上げる癒やし系スタイルで診断してください。ただし嘘っぽい過剰なお世辞にはせず、声の特徴に即した納得感のある言葉を選んでください。'
+          }
+        };
+        const currentMode = modeConfig[state.mode] || modeConfig.standard;
+
         const systemInstruction = `あなたは、声の響きや呼吸、わずかな震えから人の波長を読み解く伝説の「声紋占い師」です。
-2人（AさんとBさん）が同じ呪文を唱えた音声データを直接聴き取り、言葉の内容だけでなく【声の大きさ・トーン・声質・スピード・間・緊張感・ビブラート・乾き具合／湿度感・粘り方・甘えた口調】を丁寧に分析して、楽しく温かく、かつ的確に心に刺さる相性占いの結果をJSON形式で返してください。`;
+2人（AさんとBさん）が同じ呪文を唱えた音声データを直接聴き取り、言葉の内容だけでなく【声の大きさ・トーン・声質・スピード・間・緊張感・ビブラート・乾き具合／湿度感・粘り方・甘えた口調】を丁寧に分析して、相性占いの結果をJSON形式で返してください。
+
+${currentMode.instruction}
+
+【重要ルール：お世辞禁止＆スコアの振れ幅】
+- 無理に高得点（70〜90点台）へ寄せる必要は一切ありません。15点〜98点のフルレンジを使って、本当に噛み合っているかシビアに判定してください。
+- テンポがチグハグ、緊張感が強すぎる、エネルギー差が極端、あるいは噛み合わないと感じた場合は、遠慮なく20〜40点台の「相性残念！」「すれ違い警戒」などを出してください。
+- 2人の声が似すぎている場合は、「鏡を見ているようで退屈かも」「同族嫌悪・マンネリ注意」といった批判的・面白い視点も必ず入れてください。
+
+【隠し検出：同一人物ツッコミ】
+- AさんとBさんの声質・ピッチ・話し方のクセ・息継ぎを注意深く聴き比べてください。
+- もし「明らかに同じ人物が1人2役でテストしている」または「声紋が瓜二つすぎる」と感じた場合は、isSamePersonSuspicion を true にし、samePersonComment に「声紋が瓜二つすぎます！一人二役でテストしてませんか？」のようなウィットに富んだ鋭いツッコミを入れてください（その場合でも診断本文は「自分自身との相性」として面白く仕上げてください）。別人に聞こえる場合は false とし、samePersonComment は空文字にしてください。`;
 
         const userPrompt = `今回2人が唱えた呪文：「${state.currentSpell.text}」
 1つ目の音声が「Aさん」、2つ目の音声が「Bさん」です。
@@ -792,8 +875,10 @@
             responseSchema: {
               type: "OBJECT",
               properties: {
-                score: { type: "INTEGER", description: "0から100の総合相性スコア" },
-                catchphrase: { type: "STRING", description: "2人の関係をひと言で表す魅力的なキャッチコピー" },
+                score: { type: "INTEGER", description: "15から98の総合相性スコア（お世辞禁止・低得点も可）" },
+                catchphrase: { type: "STRING", description: "2人の関係をひと言で表す鋭く魅力的なキャッチコピー" },
+                isSamePersonSuspicion: { type: "BOOLEAN", description: "AさんとBさんが同一人物（1人2役）である疑いがあるか" },
+                samePersonComment: { type: "STRING", description: "同一人物の疑いがある場合のツッコミコメント（なければ空文字）" },
                 personA: {
                   type: "OBJECT",
                   properties: {
@@ -814,7 +899,7 @@
                 luckyPhrase: { type: "STRING", description: "これから距離が縮まる開運のひとこと（セリフ）" },
                 luckyAdvice: { type: "STRING", description: "そのひとことを言うときのトーンや間の取り方のアドバイス" }
               },
-              required: ["score", "catchphrase", "personA", "personB", "chemistry", "luckyPhrase", "luckyAdvice"]
+              required: ["score", "catchphrase", "isSamePersonSuspicion", "samePersonComment", "personA", "personB", "chemistry", "luckyPhrase", "luckyAdvice"]
             }
           }
         };
@@ -883,13 +968,48 @@
     }
 
     function renderResult(data) {
+      const score = Math.max(0, Math.min(100, Number(data.score) || 0));
+      const modeLabels = {
+        standard: '標準（本音）',
+        spicy: '辛口（容赦なし）',
+        sweet: '甘口（癒やし）'
+      };
+
       els.resultSpellUsed.textContent = state.currentSpell.text;
+      els.scoreModeBadge.textContent = modeLabels[state.mode] || '標準（本音）';
       els.resultCatchphrase.textContent = data.catchphrase;
       els.resultASummary.textContent = data.personA.summary;
       els.resultBSummary.textContent = data.personB.summary;
       els.resultChemistry.textContent = data.chemistry;
       els.resultLuckyPhrase.textContent = `「${data.luckyPhrase}」`;
       els.resultLuckyAdvice.textContent = data.luckyAdvice;
+
+      // 同一人物疑惑ツッコミの表示制御
+      if (data.isSamePersonSuspicion && data.samePersonComment) {
+        els.samePersonComment.textContent = data.samePersonComment;
+        els.samePersonAlert.classList.remove('hidden');
+      } else {
+        els.samePersonAlert.classList.add('hidden');
+      }
+
+      // スコアに応じたゲージ色・バッジ・キャッチコピー色
+      els.scoreVerdictBadge.classList.remove('hidden');
+      if (score >= 75) {
+        els.scoreCircle.setAttribute('stroke', 'url(#goldGradient)');
+        els.scoreVerdictBadge.className = 'text-xs font-bold px-3 py-0.5 rounded-full bg-mystic-gold/25 border border-mystic-gold/60 text-mystic-goldLight';
+        els.scoreVerdictBadge.textContent = '✨ 奇跡の共鳴';
+        els.resultCatchphrase.className = 'font-serif text-xl sm:text-2xl font-bold text-mystic-goldLight leading-snug mb-3';
+      } else if (score >= 45) {
+        els.scoreCircle.setAttribute('stroke', 'url(#midGradient)');
+        els.scoreVerdictBadge.className = 'text-xs font-bold px-3 py-0.5 rounded-full bg-teal-500/20 border border-teal-400/50 text-teal-200';
+        els.scoreVerdictBadge.textContent = '⚖ まずまず・波あり';
+        els.resultCatchphrase.className = 'font-serif text-xl sm:text-2xl font-bold text-teal-200 leading-snug mb-3';
+      } else {
+        els.scoreCircle.setAttribute('stroke', 'url(#lowGradient)');
+        els.scoreVerdictBadge.className = 'text-xs font-bold px-3 py-0.5 rounded-full bg-rose-600/30 border border-rose-400/70 text-rose-200';
+        els.scoreVerdictBadge.textContent = '⚠️ 相性残念… / すれ違い警戒';
+        els.resultCatchphrase.className = 'font-serif text-xl sm:text-2xl font-bold text-rose-300 leading-snug mb-3';
+      }
 
       renderTags(els.resultATags, data.personA.tags, 'bg-mystic-gold/15 border-mystic-gold/40 text-mystic-goldLight');
       renderTags(els.resultBTags, data.personB.tags, 'bg-mystic-lavender/15 border-mystic-lavender/40 text-purple-100');
@@ -903,13 +1023,35 @@
 
       state.step = 'RESULT';
       updateStepUI();
-      animateScore(data.score);
+      animateScore(score);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     // =========================================================================
     // イベントリスナー登録
     // =========================================================================
+    els.modeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.isRecording) return;
+        const selected = btn.dataset.mode;
+        state.mode = selected;
+        els.modeBtns.forEach(b => {
+          const active = b.dataset.mode === selected;
+          if (active) {
+            if (selected === 'spicy') {
+              b.className = 'mode-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-all bg-rose-500 text-white shadow';
+            } else if (selected === 'sweet') {
+              b.className = 'mode-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-all bg-pink-400 text-mystic-950 shadow';
+            } else {
+              b.className = 'mode-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-all bg-mystic-gold text-mystic-950 shadow';
+            }
+          } else {
+            b.className = 'mode-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all text-purple-200/80 hover:text-white';
+          }
+        });
+      });
+    });
+
     els.recordBtn.addEventListener('click', () => {
       if (state.isRecording) {
         stopRecording();
