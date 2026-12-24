@@ -112,18 +112,18 @@
 </head>
 <body class="antialiased selection:bg-mystic-gold/30 selection:text-white">
   <!-- メインコンテナ -->
-  <div class="relative z-10 min-h-screen flex flex-col items-center justify-between px-4 py-6 sm:py-10">
+  <div class="relative z-10 min-h-screen flex flex-col items-center justify-between px-3 py-3 sm:px-4 sm:py-10">
     <!-- ヘッダー -->
-    <header class="w-full max-w-2xl text-center mb-6">
-      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-mystic-gold/30 text-mystic-goldLight text-xs tracking-widest mb-3">
+    <header class="w-full max-w-2xl text-center mb-3 sm:mb-6">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-mystic-gold/30 text-mystic-goldLight text-[10px] sm:text-xs tracking-widest mb-1.5 sm:mb-3">
         <span>✦</span>
         <span>AI 声紋・波長アナライザー</span>
         <span>✦</span>
       </div>
-      <h1 class="font-serif text-3xl sm:text-4xl font-bold tracking-wider bg-gradient-to-r from-mystic-goldLight via-white to-mystic-lavender bg-clip-text text-transparent">
+      <h1 class="font-serif text-2xl sm:text-4xl font-bold tracking-wider bg-gradient-to-r from-mystic-goldLight via-white to-mystic-lavender bg-clip-text text-transparent">
         声の相性診断
       </h1>
-      <p class="text-sm sm:text-base text-purple-200/80 mt-1">
+      <p class="text-xs sm:text-base text-purple-200/80 mt-0.5 sm:mt-1">
         ふたりの響きが織りなす共鳴を聴く
       </p>
     </header>
@@ -131,7 +131,7 @@
     <!-- コンテンツエリア -->
     <main class="w-full max-w-2xl flex-1 flex flex-col justify-center">
       <!-- エラーメッセージ通知ボックス -->
-      <div id="error-box" class="hidden mb-5 p-4 rounded-2xl bg-rose-500/15 border border-rose-400/40 text-rose-100 text-sm flex items-start gap-3 fade-in">
+      <div id="error-box" class="hidden mb-3 sm:mb-5 p-3 sm:p-4 rounded-2xl bg-rose-500/15 border border-rose-400/40 text-rose-100 text-xs sm:text-sm flex items-start gap-2.5 fade-in">
         <span class="text-lg leading-none mt-0.5">⚠️</span>
         <div class="flex-1">
           <p id="error-text" class="leading-relaxed"></p>
@@ -143,97 +143,97 @@
       </div>
 
       <!-- ① ステップ1＆2：録音・呪文表示カード -->
-      <section id="recording-section" class="glass-card rounded-3xl p-5 sm:p-8 fade-in">
+      <section id="recording-section" class="glass-card rounded-2xl sm:rounded-3xl p-3.5 sm:p-8 fade-in">
         <!-- 診断モード切替（標準（本音） / 辛口（容赦なし） / 甘口（癒やし）） -->
-        <div class="flex flex-col items-center mb-6">
-          <span class="text-[11px] tracking-widest text-purple-200/70 mb-2">診断モード</span>
-          <div id="mode-selector" class="inline-flex p-1 rounded-full bg-mystic-950/70 border border-white/15 gap-1">
-            <button type="button" data-mode="standard" class="mode-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-all bg-mystic-gold text-mystic-950 shadow">
+        <div class="flex flex-col items-center mb-3 sm:mb-6">
+          <span class="text-[10px] sm:text-[11px] tracking-widest text-purple-200/70 mb-1 sm:mb-2">診断モード</span>
+          <div id="mode-selector" class="inline-flex p-0.5 sm:p-1 rounded-full bg-mystic-950/70 border border-white/15 gap-0.5 sm:gap-1">
+            <button type="button" data-mode="standard" class="mode-btn px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-sm font-bold transition-all bg-mystic-gold text-mystic-950 shadow">
               標準（本音）
             </button>
-            <button type="button" data-mode="spicy" class="mode-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all text-purple-200/80 hover:text-white">
+            <button type="button" data-mode="spicy" class="mode-btn px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-sm font-medium transition-all text-purple-200/80 hover:text-white">
               辛口（容赦なし）
             </button>
-            <button type="button" data-mode="sweet" class="mode-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all text-purple-200/80 hover:text-white">
+            <button type="button" data-mode="sweet" class="mode-btn px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-sm font-medium transition-all text-purple-200/80 hover:text-white">
               甘口（癒やし）
             </button>
           </div>
         </div>
 
         <!-- 進行ステップインジケーター -->
-        <div class="flex items-center justify-center gap-3 sm:gap-6 mb-6">
-          <div id="step-indicator-a" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-mystic-gold/20 border border-mystic-gold/60 text-mystic-goldLight text-xs sm:text-sm font-bold transition-all">
-            <span class="w-5 h-5 rounded-full bg-mystic-gold text-mystic-950 flex items-center justify-center text-xs">A</span>
+        <div class="flex items-center justify-center gap-2 sm:gap-6 mb-3 sm:mb-6">
+          <div id="step-indicator-a" class="flex items-center gap-1.5 sm:gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-mystic-gold/20 border border-mystic-gold/60 text-mystic-goldLight text-[11px] sm:text-sm font-bold transition-all">
+            <span class="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-mystic-gold text-mystic-950 flex items-center justify-center text-[10px] sm:text-xs">A</span>
             <span>Aさんの番</span>
           </div>
-          <div class="w-8 sm:w-12 h-px bg-white/20"></div>
-          <div id="step-indicator-b" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/15 text-purple-200/60 text-xs sm:text-sm font-medium transition-all">
-            <span class="w-5 h-5 rounded-full bg-white/15 text-white flex items-center justify-center text-xs">B</span>
+          <div class="w-6 sm:w-12 h-px bg-white/20"></div>
+          <div id="step-indicator-b" class="flex items-center gap-1.5 sm:gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-white/5 border border-white/15 text-purple-200/60 text-[11px] sm:text-sm font-medium transition-all">
+            <span class="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white/15 text-white flex items-center justify-center text-[10px] sm:text-xs">B</span>
             <span>Bさんの番</span>
           </div>
         </div>
 
         <!-- 呪文表示エリア -->
-        <div class="glass-sub rounded-2xl p-5 sm:p-6 text-center mb-6 relative overflow-hidden">
-          <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-bold tracking-widest text-mystic-gold/90 uppercase">本日の呪文（お題）</span>
-            <button id="change-spell-btn" class="text-xs px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-purple-100 transition flex items-center gap-1.5 active:scale-95">
+        <div class="glass-sub rounded-2xl p-3 sm:p-6 text-center mb-3 sm:mb-6 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-1.5 sm:mb-3">
+            <span class="text-[11px] sm:text-xs font-bold tracking-widest text-mystic-gold/90 uppercase">本日の呪文（お題）</span>
+            <button id="change-spell-btn" class="text-[11px] sm:text-xs px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-purple-100 transition flex items-center gap-1 active:scale-95">
               <span>↻</span>
               <span>別の呪文にする</span>
             </button>
           </div>
-          <p id="spell-text" class="font-serif text-lg sm:text-2xl leading-relaxed text-white font-medium py-2">
+          <p id="spell-text" class="font-serif text-base sm:text-2xl leading-snug sm:leading-relaxed text-white font-medium py-1 sm:py-2">
             <!-- ランダムに呪文が挿入されます -->
           </p>
-          <p id="spell-hint" class="text-xs text-purple-200/70 mt-2">
+          <p id="spell-hint" class="text-[11px] sm:text-xs text-purple-200/70 mt-1 sm:mt-2">
             <!-- 呪文のちょっとした演出ヒント -->
           </p>
         </div>
 
         <!-- 現在のターン案内 -->
-        <div class="text-center mb-4">
-          <h2 id="turn-title" class="text-xl sm:text-2xl font-bold text-white">
+        <div class="text-center mb-2.5 sm:mb-4">
+          <h2 id="turn-title" class="text-lg sm:text-2xl font-bold text-white">
             Aさんの番です
           </h2>
-          <p id="turn-subtitle" class="text-sm text-purple-200/80 mt-1">
+          <p id="turn-subtitle" class="text-xs sm:text-sm text-purple-200/80 mt-0.5 sm:mt-1">
             心を落ち着けて、上の呪文を声に出して読んでください
           </p>
         </div>
 
         <!-- 波形ビジュアライザー -->
-        <div class="relative rounded-2xl bg-mystic-950/70 border border-white/10 p-3 mb-5 h-28 sm:h-32 flex items-center justify-center overflow-hidden">
+        <div class="relative rounded-2xl bg-mystic-950/70 border border-white/10 p-2 sm:p-3 mb-3 sm:mb-5 h-20 sm:h-32 flex items-center justify-center overflow-hidden">
           <canvas id="waveform-canvas" class="w-full h-full block"></canvas>
-          <div id="waveform-idle-text" class="absolute inset-0 flex items-center justify-center text-xs sm:text-sm text-purple-300/50 pointer-events-none">
+          <div id="waveform-idle-text" class="absolute inset-0 flex items-center justify-center text-[11px] sm:text-sm text-purple-300/50 pointer-events-none px-2 text-center">
             録音すると、あなたの声の波長がここに描かれます
           </div>
-          <div id="recording-timer" class="hidden absolute top-2.5 right-3.5 px-2.5 py-0.5 rounded-full bg-rose-500/25 border border-rose-400/50 text-rose-200 text-xs font-mono flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-rose-400 animate-pulse"></span>
+          <div id="recording-timer" class="hidden absolute top-2 right-2.5 px-2 py-0.5 rounded-full bg-rose-500/25 border border-rose-400/50 text-rose-200 text-[11px] font-mono flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse"></span>
             <span id="timer-value">00:00</span>
           </div>
         </div>
 
         <!-- メイン録音・STOPボタン -->
-        <div class="flex flex-col items-center justify-center gap-4">
-          <button id="record-btn" class="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-gradient-to-br from-mystic-gold to-amber-500 hover:from-mystic-goldLight hover:to-amber-400 text-mystic-950 font-bold shadow-xl shadow-amber-500/20 flex flex-col items-center justify-center gap-1 transition-all active:scale-95 focus:outline-none focus:ring-4 focus:ring-mystic-gold/40">
-            <span id="record-icon" class="text-3xl">🎙️</span>
-            <span id="record-label" class="text-sm tracking-wide">録音スタート</span>
+        <div class="flex flex-col items-center justify-center gap-2 sm:gap-4">
+          <button id="record-btn" class="w-24 h-24 sm:w-32 sm:h-32 rounded-full bg-gradient-to-br from-mystic-gold to-amber-500 hover:from-mystic-goldLight hover:to-amber-400 text-mystic-950 font-bold shadow-xl shadow-amber-500/20 flex flex-col items-center justify-center gap-0.5 sm:gap-1 transition-all active:scale-95 focus:outline-none focus:ring-4 focus:ring-mystic-gold/40">
+            <span id="record-icon" class="text-2xl sm:text-3xl">🎙️</span>
+            <span id="record-label" class="text-xs sm:text-sm tracking-wide">録音スタート</span>
           </button>
-          <p id="record-helper" class="text-xs text-purple-200/70">
+          <p id="record-helper" class="text-[11px] sm:text-xs text-purple-200/70">
             ※マイクの使用を許可してお話しください（目安：3〜10秒）
           </p>
         </div>
 
         <!-- Aさんの録音確認ミニプレイヤー（Bさんの番のときに表示） -->
-        <div id="preview-a-container" class="hidden mt-6 pt-5 border-t border-white/10 fade-in">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <span class="text-xs font-bold text-mystic-goldLight flex items-center gap-1.5">
+        <div id="preview-a-container" class="hidden mt-3.5 sm:mt-6 pt-3 sm:pt-5 border-t border-white/10 fade-in">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5 sm:mb-2">
+            <span class="text-[11px] sm:text-xs font-bold text-mystic-goldLight flex items-center gap-1.5">
               <span>✓</span> Aさんの録音完了
             </span>
-            <button id="redo-a-btn" class="text-xs px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-purple-100 border border-white/15 transition">
+            <button id="redo-a-btn" class="text-[11px] sm:text-xs px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-white/10 hover:bg-white/20 text-purple-100 border border-white/15 transition">
               Aさんを録り直す
             </button>
           </div>
-          <audio id="audio-player-a-mini" controls class="w-full h-10 rounded-xl"></audio>
+          <audio id="audio-player-a-mini" controls class="w-full h-9 sm:h-10 rounded-xl"></audio>
         </div>
       </section>
 
@@ -390,7 +390,7 @@
     </main>
 
     <!-- フッター -->
-    <footer class="w-full max-w-2xl text-center text-xs text-purple-300/50 mt-8">
+    <footer class="w-full max-w-2xl text-center text-[10px] sm:text-xs text-purple-300/50 mt-3 sm:mt-8">
       声の相性診断 — Powered by Gemini Multimodal Audio AI
     </footer>
   </div>
@@ -524,6 +524,55 @@
       });
     }
 
+    // 録音BlobをGemini APIが確実に受け取れる 16kHz モノラル WAV に変換
+    async function convertBlobToWavBase64(blob) {
+      const arrayBuffer = await blob.arrayBuffer();
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const tempCtx = new AudioCtx();
+      try {
+        const decoded = await tempCtx.decodeAudioData(arrayBuffer);
+        const targetSampleRate = 16000;
+        const offlineCtx = new OfflineAudioContext(1, Math.ceil(decoded.duration * targetSampleRate), targetSampleRate);
+        const source = offlineCtx.createBufferSource();
+        source.buffer = decoded;
+        source.connect(offlineCtx.destination);
+        source.start(0);
+        const rendered = await offlineCtx.startRendering();
+        const samples = rendered.getChannelData(0);
+
+        // WAVヘッダー + PCM16 生成
+        const buffer = new ArrayBuffer(44 + samples.length * 2);
+        const view = new DataView(buffer);
+        const writeString = (offset, str) => {
+          for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+        };
+        writeString(0, 'RIFF');
+        view.setUint32(4, 36 + samples.length * 2, true);
+        writeString(8, 'WAVE');
+        writeString(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, targetSampleRate, true);
+        view.setUint32(28, targetSampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeString(36, 'data');
+        view.setUint32(40, samples.length * 2, true);
+
+        let offset = 44;
+        for (let i = 0; i < samples.length; i++) {
+          const s = Math.max(-1, Math.min(1, samples[i]));
+          view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+          offset += 2;
+        }
+        const wavBlob = new Blob([view], { type: 'audio/wav' });
+        return { base64: await blobToBase64(wavBlob), mimeType: 'audio/wav' };
+      } finally {
+        await tempCtx.close().catch(() => {});
+      }
+    }
+
     function formatTime(sec) {
       const m = String(Math.floor(sec / 60)).padStart(2, '0');
       const s = String(sec % 60).padStart(2, '0');
@@ -558,13 +607,13 @@
       }
 
       if (!state.isRecording) {
-        els.recordBtn.className = 'w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-gradient-to-br from-mystic-gold to-amber-500 hover:from-mystic-goldLight hover:to-amber-400 text-mystic-950 font-bold shadow-xl shadow-amber-500/20 flex flex-col items-center justify-center gap-1 transition-all active:scale-95 focus:outline-none focus:ring-4 focus:ring-mystic-gold/40';
+        els.recordBtn.className = 'w-24 h-24 sm:w-32 sm:h-32 rounded-full bg-gradient-to-br from-mystic-gold to-amber-500 hover:from-mystic-goldLight hover:to-amber-400 text-mystic-950 font-bold shadow-xl shadow-amber-500/20 flex flex-col items-center justify-center gap-0.5 sm:gap-1 transition-all active:scale-95 focus:outline-none focus:ring-4 focus:ring-mystic-gold/40';
         els.recordIcon.textContent = '🎙️';
         els.recordLabel.textContent = '録音スタート';
         els.waveformIdleText.classList.remove('hidden');
         els.recordingTimer.classList.add('hidden');
       } else {
-        els.recordBtn.className = 'w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-gradient-to-br from-rose-500 to-red-600 text-white font-bold shadow-xl shadow-rose-500/30 flex flex-col items-center justify-center gap-1 transition-all active:scale-95 focus:outline-none pulse-ring';
+        els.recordBtn.className = 'w-24 h-24 sm:w-32 sm:h-32 rounded-full bg-gradient-to-br from-rose-500 to-red-600 text-white font-bold shadow-xl shadow-rose-500/30 flex flex-col items-center justify-center gap-0.5 sm:gap-1 transition-all active:scale-95 focus:outline-none pulse-ring';
         els.recordIcon.textContent = '■';
         els.recordLabel.textContent = 'STOP';
         els.waveformIdleText.classList.add('hidden');
@@ -755,10 +804,15 @@
     async function runCompatibilityAnalysis() {
       hideError();
       try {
-        const [base64A, base64B] = await Promise.all([
-          blobToBase64(state.audioBlobA),
-          blobToBase64(state.audioBlobB),
+        // 録音形式の違いによるAPIエラーを防ぐため、WAV (16kHz / モノラル) に変換して送信
+        const [audioA, audioB] = await Promise.all([
+          convertBlobToWavBase64(state.audioBlobA),
+          convertBlobToWavBase64(state.audioBlobB),
         ]);
+        const base64A = audioA.base64;
+        const base64B = audioB.base64;
+        const mimeA = audioA.mimeType;
+        const mimeB = audioB.mimeType;
 
         const modeConfig = {
           standard: {
@@ -805,13 +859,13 @@ ${currentMode.instruction}
                 { text: userPrompt },
                 {
                   inlineData: {
-                    mimeType: state.mimeTypeA || "audio/webm",
+                    mimeType: mimeA,
                     data: base64A
                   }
                 },
                 {
                   inlineData: {
-                    mimeType: state.mimeTypeB || "audio/webm",
+                    mimeType: mimeB,
                     data: base64B
                   }
                 }
@@ -859,7 +913,12 @@ ${currentMode.instruction}
         });
 
         if (!response.ok) {
-          throw new Error(`APIエラー (${response.status})`);
+          let detail = '';
+          try {
+            const errJson = await response.json();
+            detail = errJson?.error?.message || '';
+          } catch (_) {}
+          throw new Error(`APIエラー (${response.status})${detail ? ': ' + detail : ''}`);
         }
 
         const result = await response.json();
@@ -872,7 +931,7 @@ ${currentMode.instruction}
         console.error(err);
         state.step = 'B';
         updateStepUI();
-        showError('声の解析中にエラーが発生しました。通信環境をご確認のうえ、再試行ボタンを押すかBさんから録り直してください。', true);
+        showError(`声の解析中にエラーが発生しました（${err.message || '詳細不明'}）。再試行ボタンを押すかBさんから録り直してください。`, true);
       }
     }
 
