@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>声の相性診断</title>
+  <!-- PWA（ホーム画面インストール）設定 -->
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#1e56d9">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="声の相性診断">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Zen Maru Gothic & Shippori Mincho & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Shippori+Mincho:wght@500;700&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Zen Maru Gothic"', '"Inter"', 'sans-serif'],
+            serif: ['"Shippori Mincho"', 'serif'],
+          },
+          colors: {
+            mystic: {
+              950: '#0a0b1a',
+              900: '#12132e',
+              800: '#1e1b4b',
+              gold: '#e8c47a',
+              goldLight: '#f6e1ad',
+              lavender: '#c4b5fd',
+              rose: '#f9a8d4',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background: linear-gradient(180deg,
+        #0d2b8c 0%,
+        #1e56d9 22%,
+        #3d7ef2 42%,
+        #8a63d2 62%,
+        #c471ed 76%,
+        #f687b3 88%,
+        #fbd3e9 95%,
+        #fff0f6 100%);
+      background-attachment: fixed;
+      min-height: 100vh;
+      color: #f8f6ff;
+      overflow-x: hidden;
+    }
+
+    /* グラスモーフィズムカード（明るい空の上でも見やすく） */
+    .glass-card {
+      background: rgba(18, 24, 66, 0.42);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      box-shadow: 0 18px 46px rgba(13, 27, 94, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .glass-sub {
+      background: rgba(13, 22, 68, 0.48);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 232, 133, 0.28);
+    }
+
+    /* 録音ボタンのパルスアニメーション */
+    .pulse-ring {
+      animation: pulseRing 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.65); }
+      70% { box-shadow: 0 0 0 22px rgba(244, 63, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0); }
+    }
+
+    /* ローディング用の波紋アニメーション */
+    .orb-loader {
+      animation: orbFloat 3s ease-in-out infinite;
+    }
+
+    @keyframes orbFloat {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-8px) scale(1.06); }
+    }
+
+    /* フェードイン */
+    .fade-in {
+      animation: fadeIn 0.55s ease-out forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* カスタムオーディオプレイヤー風 */
+    audio::-webkit-media-controls-panel {
+      background-color: #e9e4ff;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-mystic-gold/30 selection:text-white">
+  <!-- メインコンテナ -->
+  <div class="relative z-10 min-h-screen flex flex-col items-center justify-between px-3 py-3 sm:px-4 sm:py-10">
+    <!-- ヘッダー -->
+    <header class="w-full max-w-2xl text-center mb-3 sm:mb-6">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-mystic-gold/30 text-mystic-goldLight text-[10px] sm:text-xs tracking-widest mb-1.5 sm:mb-3">
+        <span>✦</span>
+        <span>AI 声紋・波長アナライザー</span>
+        <span>✦</span>
+      </div>
+      <h1 class="font-serif text-2xl sm:text-4xl font-bold tracking-wider bg-gradient-to-r from-mystic-goldLight via-white to-mystic-lavender bg-clip-text text-transparent">
+        声の相性診断
+      </h1>
+      <p class="text-xs sm:text-base text-purple-200/80 mt-0.5 sm:mt-1">
+        ふたりの響きが織りなす共鳴を聴く
+      </p>
+    </header>
+
+    <!-- コンテンツエリア -->
+    <main class="w-full max-w-2xl flex-1 flex flex-col justify-center">
+      <!-- エラーメッセージ通知ボックス -->
+      <div id="error-box" class="hidden mb-3 sm:mb-5 p-3 sm:p-4 rounded-2xl bg-rose-500/15 border border-rose-400/40 text-rose-100 text-xs sm:text-sm flex items-start gap-2.5 fade-in">
+        <span class="text-lg leading-none mt-0.5">⚠️</span>
+        <div class="flex-1">
+          <p id="error-text" class="leading-relaxed"></p>
+          <button id="error-retry-btn" class="hidden mt-2 px-4 py-1.5 rounded-full bg-rose-500/30 hover:bg-rose-500/50 border border-rose-300/40 text-xs font-bold transition">
+            もう一度試す
+          </button>
+        </div>
+        <button id="error-close-btn" class="text-rose-200/70 hover:text-white text-lg leading-none px-1" aria-label="閉じる">×</button>
+      </div>
+
+      <!-- ① ステップ1＆2：録音・呪文表示カード -->
+      <section id="recording-section" class="glass-card rounded-2xl sm:rounded-3xl p-3.5 sm:p-8 fade-in">
+        <!-- 診断モード切替（標準（本音） / 辛口（容赦なし） / 甘口（癒やし）） -->
+        <div class="flex flex-col items-center mb-3 sm:mb-6">
+          <span class="text-[10px] sm:text-[11px] tracking-widest text-purple-200/70 mb-1 sm:mb-2">診断モード</span>
+          <div id="mode-selector" class="inline-flex p-0.5 sm:p-1 rounded-full bg-mystic-950/70 border border-white/15 gap-0.5 sm:gap-1">
+            <button type="button" data-mode="standard" class="mode-btn px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-sm font-bold transition-all bg-mystic-gold text-mystic-950 shadow">
+              標準（本音）
+            </button>
+            <button type="button" data-mode="spicy" class="mode-btn px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-sm font-medium transition-all text-purple-200/80 hover:text-white">
+              辛口（容赦なし）
+            </button>
+            <button type="button" data-mode="sweet" class="mode-btn px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-sm font-medium transition-all text-purple-200/80 hover:text-white">
+              甘口（癒やし）
+            </button>
+          </div>
+        </div>
+
+        <!-- 進行ステップインジケーター -->
+        <div class="flex items-center justify-center gap-2 sm:gap-6 mb-3 sm:mb-6">
+          <div id="step-indicator-a" class="flex items-center gap-1.5 sm:gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-mystic-gold/20 border border-mystic-gold/60 text-mystic-goldLight text-[11px] sm:text-sm font-bold transition-all">
+            <span class="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-mystic-gold text-mystic-950 flex items-center justify-center text-[10px] sm:text-xs">A</span>
+            <span>Aさんの番</span>
+          </div>
+          <div class="w-6 sm:w-12 h-px bg-white/20"></div>
+          <div id="step-indicator-b" class="flex items-center gap-1.5 sm:gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-white/5 border border-white/15 text-purple-200/60 text-[11px] sm:text-sm font-medium transition-all">
+            <span class="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white/15 text-white flex items-center justify-center text-[10px] sm:text-xs">B</span>
+            <span>Bさんの番</span>
+          </div>
+        </div>
+
+        <!-- 呪文表示エリア -->
+        <div class="glass-sub rounded-2xl p-3 sm:p-6 text-center mb-3 sm:mb-6 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-1.5 sm:mb-3">
+            <span class="text-[11px] sm:text-xs font-bold tracking-widest text-mystic-gold/90 uppercase">本日の呪文（お題）</span>
+            <button id="change-spell-btn" class="text-[11px] sm:text-xs px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-purple-100 transition flex items-center gap-1 active:scale-95">
+              <span>↻</span>
+              <span>別の呪文にする</span>
+            </button>
+          </div>
+          <p id="spell-text" class="font-serif text-base sm:text-2xl leading-snug sm:leading-relaxed text-white font-medium py-1 sm:py-2">
+            <!-- ランダムに呪文が挿入されます -->
+          </p>
+          <p id="spell-hint" class="text-[11px] sm:text-xs text-purple-200/70 mt-1 sm:mt-2">
+            <!-- 呪文のちょっとした演出ヒント -->
+          </p>
+        </div>
+
+        <!-- 現在のターン案内 -->
+        <div class="text-center mb-2.5 sm:mb-4">
+          <h2 id="turn-title" class="text-lg sm:text-2xl font-bold text-white">
+            Aさんの番です
+          </h2>
+          <p id="turn-subtitle" class="text-xs sm:text-sm text-purple-200/80 mt-0.5 sm:mt-1">
+            心を落ち着けて、上の呪文を声に出して読んでください
+          </p>
+        </div>
+
+        <!-- 波形ビジュアライザー -->
+        <div class="relative rounded-2xl bg-mystic-950/70 border border-white/10 p-2 sm:p-3 mb-3 sm:mb-5 h-20 sm:h-32 flex items-center justify-center overflow-hidden">
+          <canvas id="waveform-canvas" class="w-full h-full block"></canvas>
+          <div id="waveform-idle-text" class="absolute inset-0 flex items-center justify-center text-[11px] sm:text-sm text-purple-300/50 pointer-events-none px-2 text-center">
+            録音すると、あなたの声の波長がここに描かれます
+          </div>
+          <div id="recording-timer" class="hidden absolute top-2 right-2.5 px-2 py-0.5 rounded-full bg-rose-500/25 border border-rose-400/50 text-rose-200 text-[11px] font-mono flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse"></span>
+            <span id="timer-value">00:00</span>
+          </div>
+        </div>
+
+        <!-- メイン録音・STOPボタン -->
+        <div class="flex flex-col items-center justify-center gap-2 sm:gap-4">
+          <button id="record-btn" class="w-24 h-24 sm:w-32 sm:h-32 rounded-full bg-gradient-to-br from-mystic-gold to-amber-500 hover:from-mystic-goldLight hover:to-amber-400 text-mystic-950 font-bold shadow-xl shadow-amber-500/20 flex flex-col items-center justify-center gap-0.5 sm:gap-1 transition-all active:scale-95 focus:outline-none focus:ring-4 focus:ring-mystic-gold/40">
+            <span id="record-icon" class="text-2xl sm:text-3xl">🎙️</span>
+            <span id="record-label" class="text-xs sm:text-sm tracking-wide">録音スタート</span>
+          </button>
+          <p id="record-helper" class="text-[11px] sm:text-xs text-purple-200/70">
+            ※マイクの使用を許可してお話しください（目安：3〜10秒）
+          </p>
+        </div>
+
+        <!-- Aさんの録音確認ミニプレイヤー（Bさんの番のときに表示） -->
+        <div id="preview-a-container" class="hidden mt-3.5 sm:mt-6 pt-3 sm:pt-5 border-t border-white/10 fade-in">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5 sm:mb-2">
+            <span class="text-[11px] sm:text-xs font-bold text-mystic-goldLight flex items-center gap-1.5">
+              <span>✓</span> Aさんの録音完了
+            </span>
+            <button id="redo-a-btn" class="text-[11px] sm:text-xs px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-white/10 hover:bg-white/20 text-purple-100 border border-white/15 transition">
+              Aさんを録り直す
+            </button>
+          </div>
+          <audio id="audio-player-a-mini" controls class="w-full h-9 sm:h-10 rounded-xl"></audio>
+        </div>
+      </section>
+
+      <!-- ② 診断中ローディング画面 -->
+      <section id="loading-section" class="hidden glass-card rounded-3xl p-8 sm:p-12 text-center fade-in">
+        <div class="relative w-28 h-28 mx-auto mb-6 flex items-center justify-center">
+          <div class="absolute inset-0 rounded-full bg-gradient-to-tr from-mystic-gold/30 via-purple-500/30 to-pink-400/30 blur-xl orb-loader"></div>
+          <div class="relative w-20 h-20 rounded-full border-2 border-mystic-gold/60 border-t-transparent animate-spin"></div>
+          <span class="absolute text-3xl orb-loader">🔮</span>
+        </div>
+        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-mystic-goldLight mb-3">
+          2人の声の波長を解析中…
+        </h2>
+        <p id="loading-subtext" class="text-sm text-purple-200/80 max-w-md mx-auto leading-relaxed">
+          声のトーン、響きの重なり、わずかな緊張感と甘えのニュアンスから、ふたりの共鳴スコアを読み解いています。
+        </p>
+        <div class="mt-6 flex justify-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-mystic-gold animate-bounce" style="animation-delay: 0s;"></span>
+          <span class="w-2 h-2 rounded-full bg-mystic-lavender animate-bounce" style="animation-delay: 0.15s;"></span>
+          <span class="w-2 h-2 rounded-full bg-mystic-rose animate-bounce" style="animation-delay: 0.3s;"></span>
+        </div>
+      </section>
+
+      <!-- ③ 結果表示画面 -->
+      <section id="result-section" class="hidden space-y-5 fade-in">
+        <!-- 同一人物疑惑ツッコミ（該当する場合のみ表示） -->
+        <div id="same-person-alert" class="hidden rounded-3xl p-4 sm:p-5 bg-amber-500/15 border border-amber-400/50 text-amber-100 flex items-start gap-3 fade-in">
+          <span class="text-2xl leading-none mt-0.5">🕵️</span>
+          <div class="flex-1">
+            <div class="text-xs font-bold tracking-wider text-amber-300 mb-1">⚠️ 同一人物疑惑を検出！</div>
+            <p id="same-person-comment" class="text-sm leading-relaxed text-amber-50/95"></p>
+          </div>
+        </div>
+
+        <!-- 総合スコアカード -->
+        <div id="score-card" class="glass-card rounded-3xl p-6 sm:p-8 text-center relative overflow-hidden">
+          <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
+            <span class="text-xs font-bold tracking-widest text-mystic-gold">✦ 声の相性 鑑定結果 ✦</span>
+            <span id="score-mode-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-purple-100">標準（本音）</span>
+            <span id="score-verdict-badge" class="hidden text-xs font-bold px-3 py-0.5 rounded-full"></span>
+          </div>
+
+          <!-- 円形スコアゲージ -->
+          <div class="relative w-44 h-44 mx-auto mb-5 flex items-center justify-center">
+            <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="10" />
+              <circle id="score-circle" cx="60" cy="60" r="52" fill="none" stroke="url(#goldGradient)" stroke-width="10" stroke-linecap="round"
+                stroke-dasharray="326.7256" stroke-dashoffset="326.7256" class="transition-all duration-1000 ease-out" />
+              <defs>
+                <!-- 高得点：ゴールド〜ローズ -->
+                <linearGradient id="goldGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#f6e1ad" />
+                  <stop offset="50%" stop-color="#e8c47a" />
+                  <stop offset="100%" stop-color="#f9a8d4" />
+                </linearGradient>
+                <!-- 中得点：ティール〜アンバー -->
+                <linearGradient id="midGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#5eead4" />
+                  <stop offset="50%" stop-color="#38bdf8" />
+                  <stop offset="100%" stop-color="#fbbf24" />
+                </linearGradient>
+                <!-- 低得点（相性残念！）：スレートブルー〜クリムゾン -->
+                <linearGradient id="lowGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#64748b" />
+                  <stop offset="50%" stop-color="#ef4444" />
+                  <stop offset="100%" stop-color="#be123c" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span class="text-xs text-purple-200/80">総合相性</span>
+              <div class="flex items-baseline gap-0.5">
+                <span id="score-number" class="font-serif text-5xl font-bold text-white">0</span>
+                <span class="text-sm text-mystic-gold font-bold">/ 100</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- キャッチコピー -->
+          <h2 id="result-catchphrase" class="font-serif text-xl sm:text-2xl font-bold text-mystic-goldLight leading-snug mb-3">
+            —
+          </h2>
+          <p class="text-xs text-purple-200/70">
+            今回唱えた呪文：「<span id="result-spell-used"></span>」
+          </p>
+        </div>
+
+        <!-- Aさん & Bさん 診断カード（レスポンシブ2カラム） -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Aさん -->
+          <div class="glass-card rounded-3xl p-5 sm:p-6">
+            <div class="flex items-center gap-2.5 mb-3">
+              <span class="w-8 h-8 rounded-full bg-mystic-gold text-mystic-950 font-bold flex items-center justify-center text-sm">A</span>
+              <h3 class="font-bold text-lg text-white">Aさんの声のキャラクター</h3>
+            </div>
+            <p id="result-a-summary" class="text-sm text-purple-100/90 leading-relaxed mb-3"></p>
+            <div id="result-a-tags" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- Bさん -->
+          <div class="glass-card rounded-3xl p-5 sm:p-6">
+            <div class="flex items-center gap-2.5 mb-3">
+              <span class="w-8 h-8 rounded-full bg-mystic-lavender text-mystic-950 font-bold flex items-center justify-center text-sm">B</span>
+              <h3 class="font-bold text-lg text-white">Bさんの声のキャラクター</h3>
+            </div>
+            <p id="result-b-summary" class="text-sm text-purple-100/90 leading-relaxed mb-3"></p>
+            <div id="result-b-tags" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- 2人の声の化学反応 -->
+        <div class="glass-card rounded-3xl p-5 sm:p-6">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="text-xl">✨</span>
+            <h3 class="font-bold text-lg text-mystic-goldLight">2人の「声の化学反応」</h3>
+          </div>
+          <p id="result-chemistry" class="text-sm sm:text-base text-purple-100/90 leading-relaxed"></p>
+        </div>
+
+        <!-- 開運のひとこと -->
+        <div class="glass-card rounded-3xl p-5 sm:p-6 border-mystic-rose/30 bg-gradient-to-br from-purple-900/40 to-pink-900/20">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="text-xl">💌</span>
+            <h3 class="font-bold text-lg text-pink-200">これから距離が縮まる「開運のひとこと」</h3>
+          </div>
+          <p id="result-lucky-phrase" class="font-serif text-lg sm:text-xl text-white font-bold my-2 leading-relaxed"></p>
+          <p id="result-lucky-advice" class="text-xs sm:text-sm text-purple-200/85 leading-relaxed"></p>
+        </div>
+
+        <!-- 音声聴き比べプレイヤー -->
+        <div class="glass-card rounded-3xl p-5 sm:p-6">
+          <h3 class="font-bold text-sm text-purple-200 mb-3 flex items-center gap-2">
+            <span>🎧</span> 2人の声を聴き比べる
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="glass-sub rounded-2xl p-3">
+              <div class="text-xs font-bold text-mystic-goldLight mb-1.5">Aさんの声</div>
+              <audio id="audio-player-a-result" controls class="w-full h-9 rounded-lg"></audio>
+            </div>
+            <div class="glass-sub rounded-2xl p-3">
+              <div class="text-xs font-bold text-mystic-lavender mb-1.5">Bさんの声</div>
+              <audio id="audio-player-b-result" controls class="w-full h-9 rounded-lg"></audio>
+            </div>
+          </div>
+        </div>
+
+        <!-- もう一度占うボタン -->
+        <div class="text-center pt-2 pb-4">
+          <button id="restart-btn" class="px-8 py-3.5 rounded-full bg-gradient-to-r from-mystic-gold to-amber-400 hover:from-mystic-goldLight hover:to-amber-300 text-mystic-950 font-bold text-sm sm:text-base shadow-lg shadow-amber-500/20 transition active:scale-95">
+            ↻ もう一度占う（新しい呪文で）
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- フッター -->
+    <footer class="w-full max-w-2xl text-center text-[10px] sm:text-xs text-purple-300/50 mt-3 sm:mt-8">
+      声の相性診断 — Powered by Gemini Multimodal Audio AI
+    </footer>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 定数・状態管理・DOM要素
+    // =========================================================================
+    // APIキーはVercelの環境変数 (GEMINI_API_KEY) で安全に管理し、バックエンド (/api/analyze) 経由で呼び出します
+    const GEMINI_API_URL = '/api/analyze';
+
+    const SPELLS = [
+      { text: "おはよう。今日はなんだか、いいことが起きそうな気がする。", hint: "普段の明るさや、声の張りがそのまま出やすいお題です" },
+      { text: "ねえ、実はちょっとだけ、聞いてほしいことがあるんだけど……。", hint: "距離感や、甘え・照れのニュアンスが表れやすいお題です" },
+      { text: "とけるような、とけないような、まるい雲が、ぴょんと跳ねた。", hint: "素の緊張感や、リズムのクセが出やすい不思議フレーズです" },
+      { text: "もしも明日、地球がマシュマロになったら、きみは何を最初に食べる？", hint: "想像力と、会話のテンションが伝わるお題です" },
+      { text: "ただいま。今日もいろいろあったけど、あなたの声を聞くとほっとする。", hint: "安心感や、声の湿度感・柔らかさがよく出ます" },
+      { text: "まほうのポケットから、ひとつだけ取り出せるなら……やっぱり、ふたり分のプリンかな。", hint: "ちょっと可愛らしいリズムと、照れ隠しが出ます" },
+      { text: "さっきまでの雨、うそみたいにあがったね。なんだか、ちょっとだけ特別な夜になりそう。", hint: "声の余韻や、間（ま）の取り方が光るお題です" },
+      { text: "えーっと、その、うまく言えないんだけど……ずっと、こうしていたいなって。", hint: "ビブラートやわずかな震え、甘えた口調を測ります" },
+      { text: "ぱぴぷぺぽの、ぽかぽかした午後。となりのねこが、ふたつあくびをした。", hint: "滑舌とテンポの心地よさが出る軽快なお題です" },
+      { text: "ねえ、今この瞬間だけ、秘密の約束をしてもいい？", hint: "囁きやすさや、声の深み・色気が出やすいお題です" }
+    ];
+
+    const state = {
+      step: 'A', // 'A' | 'B' | 'LOADING' | 'RESULT'
+      mode: 'standard', // 'standard' | 'spicy' | 'sweet'
+      currentSpell: null,
+      isRecording: false,
+      mediaRecorder: null,
+      mediaStream: null,
+      audioChunks: [],
+      audioBlobA: null,
+      audioBlobB: null,
+      audioUrlA: null,
+      audioUrlB: null,
+      mimeTypeA: 'audio/webm',
+      mimeTypeB: 'audio/webm',
+      timerInterval: null,
+      recordingSeconds: 0,
+      audioContext: null,
+      analyser: null,
+      animationId: null,
+    };
+
+    const els = {
+      recordingSection: document.getElementById('recording-section'),
+      loadingSection: document.getElementById('loading-section'),
+      resultSection: document.getElementById('result-section'),
+      modeBtns: document.querySelectorAll('.mode-btn'),
+      stepIndicatorA: document.getElementById('step-indicator-a'),
+      stepIndicatorB: document.getElementById('step-indicator-b'),
+      spellText: document.getElementById('spell-text'),
+      spellHint: document.getElementById('spell-hint'),
+      changeSpellBtn: document.getElementById('change-spell-btn'),
+      turnTitle: document.getElementById('turn-title'),
+      turnSubtitle: document.getElementById('turn-subtitle'),
+      waveformCanvas: document.getElementById('waveform-canvas'),
+      waveformIdleText: document.getElementById('waveform-idle-text'),
+      recordingTimer: document.getElementById('recording-timer'),
+      timerValue: document.getElementById('timer-value'),
+      recordBtn: document.getElementById('record-btn'),
+      recordIcon: document.getElementById('record-icon'),
+      recordLabel: document.getElementById('record-label'),
+      recordHelper: document.getElementById('record-helper'),
+      previewAContainer: document.getElementById('preview-a-container'),
+      audioPlayerAMini: document.getElementById('audio-player-a-mini'),
+      redoABtn: document.getElementById('redo-a-btn'),
+      samePersonAlert: document.getElementById('same-person-alert'),
+      samePersonComment: document.getElementById('same-person-comment'),
+      scoreModeBadge: document.getElementById('score-mode-badge'),
+      scoreVerdictBadge: document.getElementById('score-verdict-badge'),
+      scoreCircle: document.getElementById('score-circle'),
+      scoreNumber: document.getElementById('score-number'),
+      resultCatchphrase: document.getElementById('result-catchphrase'),
+      resultSpellUsed: document.getElementById('result-spell-used'),
+      resultASummary: document.getElementById('result-a-summary'),
+      resultATags: document.getElementById('result-a-tags'),
+      resultBSummary: document.getElementById('result-b-summary'),
+      resultBTags: document.getElementById('result-b-tags'),
+      resultChemistry: document.getElementById('result-chemistry'),
+      resultLuckyPhrase: document.getElementById('result-lucky-phrase'),
+      resultLuckyAdvice: document.getElementById('result-lucky-advice'),
+      audioPlayerAResult: document.getElementById('audio-player-a-result'),
+      audioPlayerBResult: document.getElementById('audio-player-b-result'),
+      restartBtn: document.getElementById('restart-btn'),
+      errorBox: document.getElementById('error-box'),
+      errorText: document.getElementById('error-text'),
+      errorRetryBtn: document.getElementById('error-retry-btn'),
+      errorCloseBtn: document.getElementById('error-close-btn'),
+    };
+
+    // =========================================================================
+    // ユーティリティ関数（エラー表示・呪文選択・Base64変換）
+    // =========================================================================
+    function showError(message, showRetry = false) {
+      els.errorText.textContent = message;
+      els.errorBox.classList.remove('hidden');
+      if (showRetry) {
+        els.errorRetryBtn.classList.remove('hidden');
+      } else {
+        els.errorRetryBtn.classList.add('hidden');
+      }
+    }
+
+    function hideError() {
+      els.errorBox.classList.add('hidden');
+    }
+
+    function pickRandomSpell(excludeCurrent = false) {
+      let candidates = SPELLS;
+      if (excludeCurrent && state.currentSpell) {
+        candidates = SPELLS.filter(s => s.text !== state.currentSpell.text);
+      }
+      const next = candidates[Math.floor(Math.random() * candidates.length)];
+      state.currentSpell = next;
+      els.spellText.textContent = `「${next.text}」`;
+      els.spellHint.textContent = next.hint;
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const dataUrl = reader.result || '';
+          const base64 = dataUrl.split(',')[1] || '';
+          resolve(base64);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    // 録音BlobをGemini APIが確実に受け取れる 16kHz モノラル WAV に変換
+    async function convertBlobToWavBase64(blob) {
+      const arrayBuffer = await blob.arrayBuffer();
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const tempCtx = new AudioCtx();
+      try {
+        const decoded = await tempCtx.decodeAudioData(arrayBuffer);
+        const targetSampleRate = 16000;
+        const offlineCtx = new OfflineAudioContext(1, Math.ceil(decoded.duration * targetSampleRate), targetSampleRate);
+        const source = offlineCtx.createBufferSource();
+        source.buffer = decoded;
+        source.connect(offlineCtx.destination);
+        source.start(0);
+        const rendered = await offlineCtx.startRendering();
+        const samples = rendered.getChannelData(0);
+
+        // WAVヘッダー + PCM16 生成
+        const buffer = new ArrayBuffer(44 + samples.length * 2);
+        const view = new DataView(buffer);
+        const writeString = (offset, str) => {
+          for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+        };
+        writeString(0, 'RIFF');
+        view.setUint32(4, 36 + samples.length * 2, true);
+        writeString(8, 'WAVE');
+        writeString(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, targetSampleRate, true);
+        view.setUint32(28, targetSampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeString(36, 'data');
+        view.setUint32(40, samples.length * 2, true);
+
+        let offset = 44;
+        for (let i = 0; i < samples.length; i++) {
+          const s = Math.max(-1, Math.min(1, samples[i]));
+          view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+          offset += 2;
+        }
+        const wavBlob = new Blob([view], { type: 'audio/wav' });
+        return { base64: await blobToBase64(wavBlob), mimeType: 'audio/wav' };
+      } finally {
+        await tempCtx.close().catch(() => {});
+      }
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    // =========================================================================
+    // UIステップ制御
+    // =========================================================================
+    function updateStepUI() {
+      els.recordingSection.classList.toggle('hidden', state.step !== 'A' && state.step !== 'B');
+      els.loadingSection.classList.toggle('hidden', state.step !== 'LOADING');
+      els.resultSection.classList.toggle('hidden', state.step !== 'RESULT');
+
+      if (state.step === 'A') {
+        els.stepIndicatorA.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-mystic-gold/20 border border-mystic-gold/60 text-mystic-goldLight text-xs sm:text-sm font-bold transition-all';
+        els.stepIndicatorB.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/15 text-purple-200/60 text-xs sm:text-sm font-medium transition-all';
+        els.turnTitle.textContent = 'Aさんの番です';
+        els.turnSubtitle.textContent = '心を落ち着けて、上の呪文を声に出して読んでください';
+        els.previewAContainer.classList.add('hidden');
+        els.changeSpellBtn.classList.remove('opacity-50', 'pointer-events-none');
+      } else if (state.step === 'B') {
+        els.stepIndicatorA.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-xs sm:text-sm font-medium transition-all';
+        els.stepIndicatorB.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-mystic-lavender/20 border border-mystic-lavender/60 text-purple-100 text-xs sm:text-sm font-bold transition-all';
+        els.turnTitle.textContent = 'Bさんの番です';
+        els.turnSubtitle.textContent = '同じ呪文を、あなたの声で読んでください（STOPで自動診断）';
+        if (state.audioUrlA) {
+          els.audioPlayerAMini.src = state.audioUrlA;
+          els.previewAContainer.classList.remove('hidden');
+        }
+        els.changeSpellBtn.classList.add('opacity-50', 'pointer-events-none');
+      }
+
+      if (!state.isRecording) {
+        els.recordBtn.className = 'w-24 h-24 sm:w-32 sm:h-32 rounded-full bg-gradient-to-br from-mystic-gold to-amber-500 hover:from-mystic-goldLight hover:to-amber-400 text-mystic-950 font-bold shadow-xl shadow-amber-500/20 flex flex-col items-center justify-center gap-0.5 sm:gap-1 transition-all active:scale-95 focus:outline-none focus:ring-4 focus:ring-mystic-gold/40';
+        els.recordIcon.textContent = '🎙️';
+        els.recordLabel.textContent = '録音スタート';
+        els.waveformIdleText.classList.remove('hidden');
+        els.recordingTimer.classList.add('hidden');
+      } else {
+        els.recordBtn.className = 'w-24 h-24 sm:w-32 sm:h-32 rounded-full bg-gradient-to-br from-rose-500 to-red-600 text-white font-bold shadow-xl shadow-rose-500/30 flex flex-col items-center justify-center gap-0.5 sm:gap-1 transition-all active:scale-95 focus:outline-none pulse-ring';
+        els.recordIcon.textContent = '■';
+        els.recordLabel.textContent = 'STOP';
+        els.waveformIdleText.classList.add('hidden');
+        els.recordingTimer.classList.remove('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 波形ビジュアライザー
+    // =========================================================================
+    function resizeCanvas() {
+      const canvas = els.waveformCanvas;
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width * (window.devicePixelRatio || 1)));
+      canvas.height = Math.max(1, Math.floor(rect.height * (window.devicePixelRatio || 1)));
+    }
+
+    function startWaveform(stream) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        state.audioContext = new AudioCtx();
+        const source = state.audioContext.createMediaStreamSource(stream);
+        state.analyser = state.audioContext.createAnalyser();
+        state.analyser.fftSize = 256;
+        source.connect(state.analyser);
+
+        resizeCanvas();
+        const canvas = els.waveformCanvas;
+        const ctx = canvas.getContext('2d');
+        const bufferLength = state.analyser.frequencyBinCount;
+        const dataArray = new Uint8Array(bufferLength);
+
+        const draw = () => {
+          if (!state.isRecording) return;
+          state.animationId = requestAnimationFrame(draw);
+          state.analyser.getByteTimeDomainData(dataArray);
+
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = state.step === 'A' ? '#f6e1ad' : '#c4b5fd';
+          ctx.beginPath();
+
+          const sliceWidth = canvas.width / bufferLength;
+          let x = 0;
+          for (let i = 0; i < bufferLength; i++) {
+            const v = dataArray[i] / 128.0;
+            const y = (v * canvas.height) / 2;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+            x += sliceWidth;
+          }
+          ctx.lineTo(canvas.width, canvas.height / 2);
+          ctx.stroke();
+        };
+        draw();
+      } catch (e) {
+        console.warn('波形表示をスキップしました:', e);
+      }
+    }
+
+    function stopWaveform() {
+      if (state.animationId) {
+        cancelAnimationFrame(state.animationId);
+        state.animationId = null;
+      }
+      if (state.audioContext) {
+        state.audioContext.close().catch(() => {});
+        state.audioContext = null;
+      }
+      const canvas = els.waveformCanvas;
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    // =========================================================================
+    // マイク録音制御
+    // =========================================================================
+    async function startRecording() {
+      hideError();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showError('お使いのブラウザはマイク録音に対応していません。ChromeやSafariなどの最新ブラウザでお試しください。');
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        state.mediaStream = stream;
+        state.audioChunks = [];
+
+        let options = {};
+        if (window.MediaRecorder) {
+          if (MediaRecorder.isTypeSupported('audio/webm')) {
+            options = { mimeType: 'audio/webm' };
+          } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
+            options = { mimeType: 'audio/mp4' };
+          }
+        }
+
+        const recorder = new MediaRecorder(stream, options);
+        state.mediaRecorder = recorder;
+
+        recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) {
+            state.audioChunks.push(e.data);
+          }
+        };
+
+        recorder.onstop = () => {
+          const mimeType = recorder.mimeType || 'audio/webm';
+          const blob = new Blob(state.audioChunks, { type: mimeType });
+
+          if (state.mediaStream) {
+            state.mediaStream.getTracks().forEach(t => t.stop());
+            state.mediaStream = null;
+          }
+          stopWaveform();
+          clearInterval(state.timerInterval);
+          state.isRecording = false;
+
+          if (state.step === 'A') {
+            if (state.audioUrlA) URL.revokeObjectURL(state.audioUrlA);
+            state.audioBlobA = blob;
+            state.mimeTypeA = mimeType;
+            state.audioUrlA = URL.createObjectURL(blob);
+            state.step = 'B';
+            updateStepUI();
+          } else if (state.step === 'B') {
+            if (state.audioUrlB) URL.revokeObjectURL(state.audioUrlB);
+            state.audioBlobB = blob;
+            state.mimeTypeB = mimeType;
+            state.audioUrlB = URL.createObjectURL(blob);
+            state.step = 'LOADING';
+            updateStepUI();
+            runCompatibilityAnalysis();
+          }
+        };
+
+        recorder.start();
+        state.isRecording = true;
+        state.recordingSeconds = 0;
+        els.timerValue.textContent = '00:00';
+        state.timerInterval = setInterval(() => {
+          state.recordingSeconds += 1;
+          els.timerValue.textContent = formatTime(state.recordingSeconds);
+        }, 1000);
+
+        updateStepUI();
+        startWaveform(stream);
+      } catch (err) {
+        console.error(err);
+        showError('マイクへのアクセスが許可されませんでした。ブラウザの設定からマイクを許可して、もう一度お試しください。');
+      }
+    }
+
+    function stopRecording() {
+      if (state.mediaRecorder && state.isRecording) {
+        state.mediaRecorder.stop();
+      }
+    }
+
+    // =========================================================================
+    // Gemini API 連携（音声マルチモーダル解析）
+    // =========================================================================
+    async function fetchWithBackoff(url, options, maxRetries = 3) {
+      let delay = 1000;
+      for (let i = 0; i < maxRetries; i++) {
+        try {
+          const res = await fetch(url, options);
+          if (res.status === 429 || res.status >= 500) {
+            if (i === maxRetries - 1) return res;
+            await new Promise(r => setTimeout(r, delay));
+            delay *= 2;
+            continue;
+          }
+          return res;
+        } catch (err) {
+          if (i === maxRetries - 1) throw err;
+          await new Promise(r => setTimeout(r, delay));
+          delay *= 2;
+        }
+      }
+    }
+
+    async function runCompatibilityAnalysis() {
+      hideError();
+      try {
+        // 録音形式の違いによるAPIエラーを防ぐため、WAV (16kHz / モノラル) に変換して送信
+        const [audioA, audioB] = await Promise.all([
+          convertBlobToWavBase64(state.audioBlobA),
+          convertBlobToWavBase64(state.audioBlobB),
+        ]);
+        const base64A = audioA.base64;
+        const base64B = audioB.base64;
+        const mimeA = audioA.mimeType;
+        const mimeB = audioB.mimeType;
+
+        const modeConfig = {
+          standard: {
+            label: '標準（本音）',
+            instruction: '【標準（本音）モード】お世辞は一切禁止。良い点も悪い点もバランスよく、率直かつリアルに診断してください。噛み合わなければ遠慮なく低得点（20〜40点台）を出してください。'
+          },
+          spicy: {
+            label: '辛口（容赦なし）',
+            instruction: '【辛口（容赦なし）モード】毒舌だけど愛のある鋭い占い師として、容赦なくバッサリ診断してください。気まずい間、テンションのズレ、張り合いすぎ、似すぎて退屈な点などをユーモアを交えて厳しくツッコみ、相性が悪ければ15〜39点の「相性残念！」を堂々と出してください。'
+          },
+          sweet: {
+            label: '甘口（癒やし）',
+            instruction: '【甘口（癒やし）モード】2人の良いところや可能性を優しくすくい上げる癒やし系スタイルで診断してください。ただし嘘っぽい過剰なお世辞にはせず、声の特徴に即した納得感のある言葉を選んでください。'
+          }
+        };
+        const currentMode = modeConfig[state.mode] || modeConfig.standard;
+
+        const systemInstruction = `あなたは、声の響きや呼吸、わずかな震えから人の波長を読み解く伝説の「声紋占い師」です。
+2人（AさんとBさん）が同じ呪文を唱えた音声データを直接聴き取り、言葉の内容だけでなく【声の大きさ・トーン・声質・スピード・間・緊張感・ビブラート・乾き具合／湿度感・粘り方・甘えた口調】を丁寧に分析して、相性占いの結果をJSON形式で返してください。
+
+${currentMode.instruction}
+
+【重要ルール：お世辞禁止＆スコアの振れ幅】
+- 無理に高得点（70〜90点台）へ寄せる必要は一切ありません。15点〜98点のフルレンジを使って、本当に噛み合っているかシビアに判定してください。
+- テンポがチグハグ、緊張感が強すぎる、エネルギー差が極端、あるいは噛み合わないと感じた場合は、遠慮なく20〜40点台の「相性残念！」「すれ違い警戒」などを出してください。
+- 2人の声が似すぎている場合は、「鏡を見ているようで退屈かも」「同族嫌悪・マンネリ注意」といった批判的・面白い視点も必ず入れてください。
+
+【隠し検出：同一人物ツッコミ】
+- AさんとBさんの声質・ピッチ・話し方のクセ・息継ぎを注意深く聴き比べてください。
+- もし「明らかに同じ人物が1人2役でテストしている」または「声紋が瓜二つすぎる」と感じた場合は、isSamePersonSuspicion を true にし、samePersonComment に「声紋が瓜二つすぎます！一人二役でテストしてませんか？」のようなウィットに富んだ鋭いツッコミを入れてください（その場合でも診断本文は「自分自身との相性」として面白く仕上げてください）。別人に聞こえる場合は false とし、samePersonComment は空文字にしてください。`;
+
+        const userPrompt = `今回2人が唱えた呪文：「${state.currentSpell.text}」
+1つ目の音声が「Aさん」、2つ目の音声が「Bさん」です。
+2人の音声の特徴を聴き比べて、声の相性占いの結果を日本語で作成してください。`;
+
+        const payload = {
+          systemInstruction: {
+            parts: [{ text: systemInstruction }]
+          },
+          contents: [
+            {
+              role: "user",
+              parts: [
+                { text: userPrompt },
+                {
+                  inlineData: {
+                    mimeType: mimeA,
+                    data: base64A
+                  }
+                },
+                {
+                  inlineData: {
+                    mimeType: mimeB,
+                    data: base64B
+                  }
+                }
+              ]
+            }
+          ],
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: {
+                score: { type: "INTEGER", description: "15から98の総合相性スコア（お世辞禁止・低得点も可）" },
+                catchphrase: { type: "STRING", description: "2人の関係をひと言で表す鋭く魅力的なキャッチコピー" },
+                isSamePersonSuspicion: { type: "BOOLEAN", description: "AさんとBさんが同一人物（1人2役）である疑いがあるか" },
+                samePersonComment: { type: "STRING", description: "同一人物の疑いがある場合のツッコミコメント（なければ空文字）" },
+                personA: {
+                  type: "OBJECT",
+                  properties: {
+                    summary: { type: "STRING", description: "Aさんの声のキャラクター診断（響き、湿度感・乾き具合の印象、緊張感、隠れた魅力）" },
+                    tags: { type: "ARRAY", items: { type: "STRING" }, description: "Aさんの声の特徴を表す短いキーワード3〜4個" }
+                  },
+                  required: ["summary", "tags"]
+                },
+                personB: {
+                  type: "OBJECT",
+                  properties: {
+                    summary: { type: "STRING", description: "Bさんの声のキャラクター診断（響き、湿度感・乾き具合の印象、緊張感、隠れた魅力）" },
+                    tags: { type: "ARRAY", items: { type: "STRING" }, description: "Bさんの声の特徴を表す短いキーワード3〜4個" }
+                  },
+                  required: ["summary", "tags"]
+                },
+                chemistry: { type: "STRING", description: "2人の声の化学反応（波長が合うポイント、会話が弾むリズム、どちらが甘え／リードすると心地よいか）" },
+                luckyPhrase: { type: "STRING", description: "これから距離が縮まる開運のひとこと（セリフ）" },
+                luckyAdvice: { type: "STRING", description: "そのひとことを言うときのトーンや間の取り方のアドバイス" }
+              },
+              required: ["score", "catchphrase", "isSamePersonSuspicion", "samePersonComment", "personA", "personB", "chemistry", "luckyPhrase", "luckyAdvice"]
+            }
+          }
+        };
+
+        const response = await fetchWithBackoff(GEMINI_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+          let detail = '';
+          try {
+            const errJson = await response.json();
+            detail = errJson?.error?.message || '';
+          } catch (_) {}
+          throw new Error(`APIエラー (${response.status})${detail ? ': ' + detail : ''}`);
+        }
+
+        const result = await response.json();
+        const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error('解析結果を取得できませんでした。');
+
+        const parsed = JSON.parse(text);
+        renderResult(parsed);
+      } catch (err) {
+        console.error(err);
+        state.step = 'B';
+        updateStepUI();
+        showError(`声の解析中にエラーが発生しました（${err.message || '詳細不明'}）。再試行ボタンを押すかBさんから録り直してください。`, true);
+      }
+    }
+
+    // =========================================================================
+    // 結果の描画
+    // =========================================================================
+    function renderTags(container, tags, colorClass) {
+      container.innerHTML = '';
+      (tags || []).forEach(tag => {
+        const span = document.createElement('span');
+        span.className = `px-2.5 py-1 rounded-full text-xs font-medium border ${colorClass}`;
+        span.textContent = `#${tag}`;
+        container.appendChild(span);
+      });
+    }
+
+    function animateScore(targetScore) {
+      const clamped = Math.max(0, Math.min(100, Number(targetScore) || 0));
+      const circumference = 2 * Math.PI * 52; // 326.7256
+      const offset = circumference - (clamped / 100) * circumference;
+
+      // 円弧アニメーション
+      setTimeout(() => {
+        els.scoreCircle.style.strokeDashoffset = offset;
+      }, 100);
+
+      // カウントアップ
+      let current = 0;
+      const stepTime = 16;
+      const totalSteps = 45;
+      const increment = clamped / totalSteps;
+      const timer = setInterval(() => {
+        current += increment;
+        if (current >= clamped) {
+          els.scoreNumber.textContent = clamped;
+          clearInterval(timer);
+        } else {
+          els.scoreNumber.textContent = Math.floor(current);
+        }
+      }, stepTime);
+    }
+
+    function renderResult(data) {
+      const score = Math.max(0, Math.min(100, Number(data.score) || 0));
+      const modeLabels = {
+        standard: '標準（本音）',
+        spicy: '辛口（容赦なし）',
+        sweet: '甘口（癒やし）'
+      };
+
+      els.resultSpellUsed.textContent = state.currentSpell.text;
+      els.scoreModeBadge.textContent = modeLabels[state.mode] || '標準（本音）';
+      els.resultCatchphrase.textContent = data.catchphrase;
+      els.resultASummary.textContent = data.personA.summary;
+      els.resultBSummary.textContent = data.personB.summary;
+      els.resultChemistry.textContent = data.chemistry;
+      els.resultLuckyPhrase.textContent = `「${data.luckyPhrase}」`;
+      els.resultLuckyAdvice.textContent = data.luckyAdvice;
+
+      // 同一人物疑惑ツッコミの表示制御
+      if (data.isSamePersonSuspicion && data.samePersonComment) {
+        els.samePersonComment.textContent = data.samePersonComment;
+        els.samePersonAlert.classList.remove('hidden');
+      } else {
+        els.samePersonAlert.classList.add('hidden');
+      }
+
+      // スコアに応じたゲージ色・バッジ・キャッチコピー色
+      els.scoreVerdictBadge.classList.remove('hidden');
+      if (score >= 75) {
+        els.scoreCircle.setAttribute('stroke', 'url(#goldGradient)');
+        els.scoreVerdictBadge.className = 'text-xs font-bold px-3 py-0.5 rounded-full bg-mystic-gold/25 border border-mystic-gold/60 text-mystic-goldLight';
+        els.scoreVerdictBadge.textContent = '✨ 奇跡の共鳴';
+        els.resultCatchphrase.className = 'font-serif text-xl sm:text-2xl font-bold text-mystic-goldLight leading-snug mb-3';
+      } else if (score >= 45) {
+        els.scoreCircle.setAttribute('stroke', 'url(#midGradient)');
+        els.scoreVerdictBadge.className = 'text-xs font-bold px-3 py-0.5 rounded-full bg-teal-500/20 border border-teal-400/50 text-teal-200';
+        els.scoreVerdictBadge.textContent = '⚖ まずまず・波あり';
+        els.resultCatchphrase.className = 'font-serif text-xl sm:text-2xl font-bold text-teal-200 leading-snug mb-3';
+      } else {
+        els.scoreCircle.setAttribute('stroke', 'url(#lowGradient)');
+        els.scoreVerdictBadge.className = 'text-xs font-bold px-3 py-0.5 rounded-full bg-rose-600/30 border border-rose-400/70 text-rose-200';
+        els.scoreVerdictBadge.textContent = '⚠️ 相性残念… / すれ違い警戒';
+        els.resultCatchphrase.className = 'font-serif text-xl sm:text-2xl font-bold text-rose-300 leading-snug mb-3';
+      }
+
+      renderTags(els.resultATags, data.personA.tags, 'bg-mystic-gold/15 border-mystic-gold/40 text-mystic-goldLight');
+      renderTags(els.resultBTags, data.personB.tags, 'bg-mystic-lavender/15 border-mystic-lavender/40 text-purple-100');
+
+      els.audioPlayerAResult.src = state.audioUrlA;
+      els.audioPlayerBResult.src = state.audioUrlB;
+
+      // ゲージを初期化してから結果画面を表示
+      els.scoreCircle.style.strokeDashoffset = 326.7256;
+      els.scoreNumber.textContent = '0';
+
+      state.step = 'RESULT';
+      updateStepUI();
+      animateScore(score);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // イベントリスナー登録
+    // =========================================================================
+    els.modeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.isRecording) return;
+        const selected = btn.dataset.mode;
+        state.mode = selected;
+        els.modeBtns.forEach(b => {
+          const active = b.dataset.mode === selected;
+          if (active) {
+            if (selected === 'spicy') {
+              b.className = 'mode-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-all bg-rose-500 text-white shadow';
+            } else if (selected === 'sweet') {
+              b.className = 'mode-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-all bg-pink-400 text-mystic-950 shadow';
+            } else {
+              b.className = 'mode-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-all bg-mystic-gold text-mystic-950 shadow';
+            }
+          } else {
+            b.className = 'mode-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all text-purple-200/80 hover:text-white';
+          }
+        });
+      });
+    });
+
+    els.recordBtn.addEventListener('click', () => {
+      if (state.isRecording) {
+        stopRecording();
+      } else {
+        startRecording();
+      }
+    });
+
+    els.changeSpellBtn.addEventListener('click', () => {
+      if (state.isRecording) return;
+      pickRandomSpell(true);
+    });
+
+    els.redoABtn.addEventListener('click', () => {
+      if (state.isRecording) return;
+      state.step = 'A';
+      updateStepUI();
+    });
+
+    els.restartBtn.addEventListener('click', () => {
+      state.audioBlobA = null;
+      state.audioBlobB = null;
+      state.step = 'A';
+      pickRandomSpell(true);
+      updateStepUI();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    els.errorCloseBtn.addEventListener('click', hideError);
+    els.errorRetryBtn.addEventListener('click', () => {
+      if (state.audioBlobA && state.audioBlobB) {
+        state.step = 'LOADING';
+        updateStepUI();
+        runCompatibilityAnalysis();
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (state.step === 'A' || state.step === 'B') resizeCanvas();
+    });
+
+    // 初期化
+    window.addEventListener('DOMContentLoaded', () => {
+      pickRandomSpell(false);
+      updateStepUI();
+      resizeCanvas();
+    });
+  </script>
+</body>
+</html>
