@@ -282,7 +282,6 @@
     // =========================================================================
     // 定数・状態管理・DOM要素
     // =========================================================================
-    // Vercel Serverless Function 経由で安全にGemini APIを呼び出します（APIキー不要）
     const ANALYZE_ENDPOINT = '/api/analyze';
 
     const SPELLS = [
@@ -300,7 +299,7 @@
 
     const state = {
       step: 'A', // 'A' | 'B' | 'LOADING' | 'RESULT'
-      mode: 'standard', // 'sweet' | 'standard' | 'spicy'
+      mode: 'standard', // 'standard' | 'spicy' | 'sweet'
       currentSpell: null,
       isRecording: false,
       mediaRecorder: null,
@@ -368,36 +367,40 @@
       reanalyzeBtn: document.getElementById('reanalyzeBtn'),
     };
 
-    const canvasCtx = els.waveformCanvas.getContext('2d');
-
     // =========================================================================
-    // UIヘルパー
+    // UIヘルパー関数
     // =========================================================================
-    function showError(message, showRetry = false) {
+    function showError(message, showActions = false) {
       els.errorText.textContent = message;
-      els.errorActions.classList.toggle('hidden', !showRetry);
       els.errorBox.classList.remove('hidden');
+      if (showActions) els.errorActions.classList.remove('hidden');
+      else els.errorActions.classList.add('hidden');
     }
 
     function hideError() {
       els.errorBox.classList.add('hidden');
+      els.errorActions.classList.add('hidden');
     }
 
-    function pickRandomSpell(avoidSame = true) {
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function pickRandomSpell(avoidSame = false) {
       let candidates = SPELLS;
-      if (avoidSame && state.currentSpell) {
+      if (avoidSame && state.currentSpell && SPELLS.length > 1) {
         candidates = SPELLS.filter(s => s.text !== state.currentSpell.text);
       }
-      const next = candidates[Math.floor(Math.random() * candidates.length)];
-      state.currentSpell = next;
-      els.spellText.textContent = `「${next.text}」`;
-      els.spellHint.textContent = next.hint;
+      state.currentSpell = candidates[Math.floor(Math.random() * candidates.length)];
+      els.spellText.textContent = `「${state.currentSpell.text}」`;
+      els.spellHint.textContent = state.currentSpell.hint;
     }
 
     function updateModeButtonsUI() {
       els.modeBtns.forEach(btn => {
-        const active = btn.dataset.mode === state.mode;
-        if (active) {
+        if (btn.dataset.mode === state.mode) {
           btn.className = 'mode-btn flex-1 py-1.5 sm:py-2 px-2 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer bg-white text-indigo-950 shadow';
         } else {
           btn.className = 'mode-btn flex-1 py-1.5 sm:py-2 px-2 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer text-white/80 hover:bg-white/10';
@@ -406,141 +409,191 @@
     }
 
     function updateStepUI() {
-      // バッジ初期化
-      const inactive = 'px-3 py-1 rounded-full bg-white/15 text-white/75 border border-white/20 transition';
-      const active = 'px-3 py-1 rounded-full bg-amber-400 text-slate-900 font-bold shadow transition';
-      els.badgeA.className = state.step === 'A' ? active : inactive;
-      els.badgeB.className = state.step === 'B' ? active : inactive;
-      els.badgeR.className = (state.step === 'LOADING' || state.step === 'RESULT') ? active : inactive;
+      const activeBadge = 'px-3 py-1 rounded-full bg-amber-400 text-slate-900 font-bold shadow transition';
+      const inactiveBadge = 'px-3 py-1 rounded-full bg-white/15 text-white/75 border border-white/20 transition';
 
-      // セクション表示切り替え
-      const isRecordingStep = state.step === 'A' || state.step === 'B';
-      els.spellSection.classList.toggle('hidden', !isRecordingStep);
-      els.recordSection.classList.toggle('hidden', !isRecordingStep);
-      els.modeSection.classList.toggle('hidden', state.step === 'LOADING');
-      els.loadingSection.classList.toggle('hidden', state.step !== 'LOADING');
-      els.resultSection.classList.toggle('hidden', state.step !== 'RESULT');
+      els.badgeA.className = state.step === 'A' ? activeBadge : inactiveBadge;
+      els.badgeB.className = state.step === 'B' ? activeBadge : inactiveBadge;
+      els.badgeR.className = state.step === 'RESULT' ? activeBadge : inactiveBadge;
 
-      if (state.step !== 'RESULT') {
+      els.recordSection.classList.add('hidden');
+      els.loadingSection.classList.add('hidden');
+      els.resultSection.classList.add('hidden');
+      els.spellSection.classList.remove('hidden');
+      els.modeSection.classList.remove('hidden');
+      els.stepBar.classList.remove('hidden');
+
+      if (state.step === 'A' || state.step === 'B') {
+        els.recordSection.classList.remove('hidden');
         els.samePersonBanner.classList.add('hidden');
-      }
-
-      if (state.step === 'A') {
-        els.recordTitle.textContent = 'Aさんの声を録音';
-        els.recordTitle.className = 'text-base sm:text-lg font-bold text-amber-200 mb-1';
-        els.recordSubtitle.textContent = '上のお題を声に出して読んでください（目安：3〜10秒）';
         els.timerDisplay.textContent = '00:00';
         els.recordingStatus.textContent = '待機中';
-      } else if (state.step === 'B') {
-        els.recordTitle.textContent = 'Bさんの声を録音';
-        els.recordTitle.className = 'text-base sm:text-lg font-bold text-pink-200 mb-1';
-        els.recordSubtitle.textContent = '同じお題を、Bさんも声に出して読んでください';
-        els.timerDisplay.textContent = '00:00';
-        els.recordingStatus.textContent = '待機中';
-      }
 
-      // 録音済みプレビュー表示
-      const hasA = Boolean(state.audioUrlA);
-      const hasB = Boolean(state.audioUrlB);
-      els.previewArea.classList.toggle('hidden', !hasA && !hasB);
-      els.previewAWrap.classList.toggle('hidden', !hasA);
-      els.previewBWrap.classList.toggle('hidden', !hasB);
-      if (hasA) els.audioPreviewA.src = state.audioUrlA;
-      if (hasB) els.audioPreviewB.src = state.audioUrlB;
+        if (state.step === 'A') {
+          els.recordTitle.textContent = 'Aさんの声を録音';
+          els.recordSubtitle.textContent = '上のお題を声に出して読んでください（目安：3〜10秒）';
+        } else {
+          els.recordTitle.textContent = 'Bさんの声を録音';
+          els.recordSubtitle.textContent = '同じお題をBさんが声に出して読んでください';
+        }
+
+        // プレビュー表示更新
+        const hasA = Boolean(state.audioUrlA);
+        const hasB = Boolean(state.audioUrlB);
+        if (hasA || hasB) {
+          els.previewArea.classList.remove('hidden');
+          els.previewAWrap.classList.toggle('hidden', !hasA);
+          els.previewBWrap.classList.toggle('hidden', !hasB);
+          if (hasA) els.audioPreviewA.src = state.audioUrlA;
+          if (hasB) els.audioPreviewB.src = state.audioUrlB;
+        } else {
+          els.previewArea.classList.add('hidden');
+        }
+      } else if (state.step === 'LOADING') {
+        els.loadingSection.classList.remove('hidden');
+        els.spellSection.classList.add('hidden');
+      } else if (state.step === 'RESULT') {
+        els.resultSection.classList.remove('hidden');
+        els.spellSection.classList.add('hidden');
+      }
     }
 
     // =========================================================================
-    // 波形Canvas描画
+    // 波形描画
     // =========================================================================
     function resizeCanvas() {
-      const rect = els.waveformCanvas.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const dpr = window.devicePixelRatio || 1;
-      els.waveformCanvas.width = rect.width * dpr;
-      els.waveformCanvas.height = rect.height * dpr;
-      canvasCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawIdleWave();
+      const canvas = els.waveformCanvas;
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+      }
+      if (!state.isRecording) drawIdleWave();
     }
 
     function drawIdleWave() {
-      const width = els.waveformCanvas.clientWidth;
-      const height = els.waveformCanvas.clientHeight;
-      if (!width || !height) return;
-      canvasCtx.clearRect(0, 0, width, height);
-      canvasCtx.beginPath();
-      canvasCtx.moveTo(0, height / 2);
-      canvasCtx.lineTo(width, height / 2);
-      canvasCtx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
-      canvasCtx.lineWidth = 2;
-      canvasCtx.stroke();
+      const canvas = els.waveformCanvas;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width || 300;
+      const h = canvas.height || 80;
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, h / 2);
+      ctx.lineTo(w, h / 2);
+      ctx.stroke();
     }
 
     function drawLiveWave() {
       if (!state.isRecording || !state.analyser) return;
-      const width = els.waveformCanvas.clientWidth;
-      const height = els.waveformCanvas.clientHeight;
-      const bufferLength = state.analyser.fftSize;
+      const canvas = els.waveformCanvas;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width || 300;
+      const h = canvas.height || 80;
+      const bufferLength = state.analyser.frequencyBinCount;
       const dataArray = new Uint8Array(bufferLength);
-      state.analyser.getByteTimeDomainData(dataArray);
 
-      canvasCtx.clearRect(0, 0, width, height);
-      canvasCtx.lineWidth = 2.5;
-      canvasCtx.strokeStyle = state.step === 'A' ? '#fcd34d' : '#f9a8d4';
-      canvasCtx.beginPath();
-
-      const sliceWidth = width / bufferLength;
-      let x = 0;
-      for (let i = 0; i < bufferLength; i++) {
-        const v = dataArray[i] / 128.0;
-        const y = (v * height) / 2;
-        if (i === 0) canvasCtx.moveTo(x, y);
-        else canvasCtx.lineTo(x, y);
-        x += sliceWidth;
-      }
-      canvasCtx.lineTo(width, height / 2);
-      canvasCtx.stroke();
-
-      state.animationId = requestAnimationFrame(drawLiveWave);
+      const render = () => {
+        if (!state.isRecording) return;
+        state.animationId = requestAnimationFrame(render);
+        state.analyser.getByteTimeDomainData(dataArray);
+        ctx.clearRect(0, 0, w, h);
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#67e8f9';
+        ctx.beginPath();
+        const sliceWidth = w / bufferLength;
+        let x = 0;
+        for (let i = 0; i < bufferLength; i++) {
+          const v = dataArray[i] / 128.0;
+          const y = (v * h) / 2;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+          x += sliceWidth;
+        }
+        ctx.lineTo(w, h / 2);
+        ctx.stroke();
+      };
+      render();
     }
 
     window.addEventListener('resize', resizeCanvas);
 
     // =========================================================================
-    // 録音処理 & 無音・短時間チェック
+    // 無音・短時間チェック
     // =========================================================================
-    function formatTime(sec) {
-      const m = String(Math.floor(sec / 60)).padStart(2, '0');
-      const s = String(sec % 60).padStart(2, '0');
-      return `${m}:${s}`;
+    async function analyzeAudioPresence(blob) {
+      if (!blob || blob.size < 1000) {
+        return { ok: false, reason: '録音データが短すぎます。もう少ししっかりお話しください。' };
+      }
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      try {
+        const arrayBuffer = await blob.arrayBuffer();
+        const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
+        if (decoded.duration < 0.8) {
+          return { ok: false, reason: '録音時間が短すぎます（0.8秒以上お話しください）。' };
+        }
+        const data = decoded.getChannelData(0);
+        let sumSq = 0;
+        let peak = 0;
+        for (let i = 0; i < data.length; i++) {
+          const abs = Math.abs(data[i]);
+          if (abs > peak) peak = abs;
+          sumSq += data[i] * data[i];
+        }
+        const rms = Math.sqrt(sumSq / data.length);
+        if (rms < 0.006 && peak < 0.03) {
+          return { ok: false, reason: '声が聞き取れませんでした（無音・小声）。マイクに近づいてもう一度お話しください。' };
+        }
+        return { ok: true };
+      } catch (e) {
+        console.warn('音声チェックスキップ:', e);
+        return { ok: true };
+      } finally {
+        await ctx.close().catch(() => {});
+      }
     }
 
-    async function analyzeAudioPresence(blob) {
+    // =========================================================================
+    // 音声を 16kHz / モノラル WAV に変換して Base64 化（＋物理特徴量を算出）
+    // =========================================================================
+    async function blobToWavWithStats(blob) {
       const arrayBuffer = await blob.arrayBuffer();
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       const ctx = new AudioCtx();
       try {
         const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
-        const duration = decoded.duration;
-        if (duration < 0.8) {
-          return { ok: false, reason: '録音が短すぎます。1秒以上しっかり声に出して読んでください。' };
-        }
-        const channel = decoded.getChannelData(0);
+        const targetRate = 16000;
+        const offline = new OfflineAudioContext(1, Math.ceil(decoded.duration * targetRate), targetRate);
+        const src = offline.createBufferSource();
+        src.buffer = decoded;
+        src.connect(offline.destination);
+        src.start(0);
+        const rendered = await offline.startRendering();
+        const samples = rendered.getChannelData(0);
+
+        // 物理的な特徴量（長さ・音量・声の高さの目安となるゼロ交差率）を算出
         let sumSq = 0;
-        let peak = 0;
-        for (let i = 0; i < channel.length; i++) {
-          const val = Math.abs(channel[i]);
-          sumSq += val * val;
-          if (val > peak) peak = val;
+        let zeroCrossings = 0;
+        for (let i = 0; i < samples.length; i++) {
+          sumSq += samples[i] * samples[i];
+          if (i > 0 && ((samples[i - 1] >= 0 && samples[i] < 0) || (samples[i - 1] < 0 && samples[i] >= 0))) {
+            zeroCrossings++;
+          }
         }
-        const rms = Math.sqrt(sumSq / channel.length);
-        // 無音・極小音量の判定
-        if (rms < 0.008 || peak < 0.04) {
-          return { ok: false, reason: '声が聞き取れませんでした。もう少しマイクに近づいて、はっきりお話しください。' };
-        }
-        return { ok: true, duration, rms, peak };
-      } catch (e) {
-        console.warn('音量解析に失敗しましたが続行します:', e);
-        return { ok: true };
+        const rms = Math.sqrt(sumSq / samples.length);
+        const zcr = zeroCrossings / rendered.duration; // 1秒あたりのゼロ交差回数（高いほど高音・息成分が多い）
+
+        const wavBuffer = encodeWAV(samples, targetRate);
+        return {
+          base64: arrayBufferToBase64(wavBuffer),
+          duration: rendered.duration,
+          rms,
+          zcr
+        };
       } finally {
         await ctx.close();
       }
@@ -735,7 +788,7 @@
     // =========================================================================
     // Gemini API 連携（/api/analyze 経由）
     // =========================================================================
-    function buildSystemPrompt() {
+    function buildSystemPrompt(statsA, statsB, isDefinitelyDifferent) {
       const modeInstructions = {
         sweet: `
 【モード：甘口（ポジティブ・ときめき重視）】
@@ -756,19 +809,25 @@
 `
       };
 
+      const samePersonRule = isDefinitelyDifferent
+        ? `【同一人物判定（確定ルール）】
+音声の物理計測データ上、AさんとBさんは発話時間や声質・高さに明確な違いがあるため、**絶対に別々の2人の人間**です。
+必ず "isSamePerson": false, "samePersonMessage": "" と出力してください。「波形が一緒」「同じ人物」「一人二役」といったコメントは絶対に入れないでください。`
+        : `【同一人物判定（超厳格）】
+基本は「別々の2人の人間が同じお題を読んでいる」ものとして扱い、"isSamePerson": false にしてください。
+声の高さ・年齢層・声帯の質感・呼吸のクセ・読み方のタイミングがすべて完全に一致し、1人2役だと100%確信できる場合のみ "isSamePerson": true と短いツッコミを返してください。少しでも違いがあれば必ず false にしてください。`;
+
       return `あなたはプロの音響アナリスト兼・ユーモアたっぷりの占い師です。
 渡された2つの音声（1つ目：Aさん、2つ目：Bさん）を実際に聴き比べて、声質・高さ（ピッチ）・テンポ・声の距離感・余韻・感情の乗り方からふたりの相性を診断してください。
-
+${modeInstructions[state.mode]}
 今回のお題（呪文）：
 「${state.currentSpell.text}」
 
-【隠し検出：同一人物ツッコミ（超厳格判定）】
-- 同じお題（呪文）を読んでいるため、セリフやテンポが似ていても「同一人物」と誤判定しないでください。
-- まず2人の「声の基本周波数（高さ）」「性別らしさ」「年齢層」「声帯の太さ・質感」を比較してください。これらに少しでも明確な違いがある場合は、**必ず "isSamePerson": false, "samePersonMessage": ""** にしてください。
-- 「声の高さ・性別・年齢・声質・呼吸のクセすべてがほぼ完全に一致し、録音環境まで同じで1人2役だと確信できる場合のみ」、
-  - "isSamePerson": true
-  - "samePersonMessage": 思わず笑ってしまうような鋭いツッコミ（例：「声紋が瓜二つすぎます！一人二役でテストしてませんか？」など）
-  を設定してください。迷ったら必ず false にしてください。
+【客観的な音声計測データ（参考）】
+- Aさん：録音時間 ${statsA.duration.toFixed(2)}秒 / 声の高さ指標 ${Math.round(statsA.zcr)}
+- Bさん：録音時間 ${statsB.duration.toFixed(2)}秒 / 声の高さ指標 ${Math.round(statsB.zcr)}
+
+${samePersonRule}
 
 必ず以下のJSON形式のみで返答してください（Markdownのコードブロック不要）：
 {
@@ -790,27 +849,32 @@
       updateStepUI();
 
       try {
-        const [wavBase64A, wavBase64B] = await Promise.all([
-          blobToWavBase64(state.audioBlobA),
-          blobToWavBase64(state.audioBlobB)
+        const [wavA, wavB] = await Promise.all([
+          blobToWavWithStats(state.audioBlobA),
+          blobToWavWithStats(state.audioBlobB)
         ]);
+
+        // 録音時間が1秒以上違う、または声の高さ指標（ゼロ交差率）が18%以上違う場合は物理的に別人とみなす
+        const durationDiff = Math.abs(wavA.duration - wavB.duration);
+        const zcrRatio = Math.abs(wavA.zcr - wavB.zcr) / Math.max(wavA.zcr, wavB.zcr, 1);
+        const isDefinitelyDifferent = durationDiff >= 1.0 || zcrRatio >= 0.18;
 
         const payload = {
           contents: [
             {
               role: 'user',
               parts: [
-                { text: buildSystemPrompt() },
+                { text: buildSystemPrompt(wavA, wavB, isDefinitelyDifferent) },
                 { text: '1つ目の音声（Aさん）:' },
-                { inlineData: { mimeType: 'audio/wav', data: wavBase64A } },
+                { inlineData: { mimeType: 'audio/wav', data: wavA.base64 } },
                 { text: '2つ目の音声（Bさん）:' },
-                { inlineData: { mimeType: 'audio/wav', data: wavBase64B } }
+                { inlineData: { mimeType: 'audio/wav', data: wavB.base64 } }
               ]
             }
           ],
           generationConfig: {
             responseMimeType: 'application/json',
-            temperature: 0.9
+            temperature: 0.5
           }
         };
 
@@ -834,6 +898,13 @@
 
         const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
         const result = JSON.parse(cleaned);
+
+        // アプリ側の物理判定で明確に別人と分かっている場合は、AIが誤って true にしても強制的に打ち消す
+        if (isDefinitelyDifferent) {
+          result.isSamePerson = false;
+          result.samePersonMessage = '';
+        }
+
         renderResult(result);
       } catch (err) {
         console.error('解析エラー:', err);
