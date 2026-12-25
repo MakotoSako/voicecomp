@@ -586,7 +586,10 @@
 
         recorder.onstop = async () => {
           const mimeType = recorder.mimeType || 'audio/webm';
-          const blob = new Blob(state.audioChunks, { type: mimeType });
+          // 今回の録音データだけをコピーして即座に配列をクリアする（次回録音への混入防止）
+          const chunksCopy = state.audioChunks.slice();
+          state.audioChunks = [];
+          const blob = new Blob(chunksCopy, { type: mimeType });
 
           // 無音・短時間チェック
           els.recordingStatus.textContent = '音声チェック中…';
@@ -604,6 +607,10 @@
             state.audioBlobA = blob;
             state.mimeTypeA = mimeType;
             state.audioUrlA = URL.createObjectURL(blob);
+            // Aさんを録り直した場合は、古いBさんの録音もクリアする
+            if (state.audioUrlB) URL.revokeObjectURL(state.audioUrlB);
+            state.audioBlobB = null;
+            state.audioUrlB = null;
             state.step = 'B';
             updateStepUI();
           } else if (state.step === 'B') {
